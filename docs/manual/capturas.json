@@ -1,0 +1,164 @@
+[
+ {
+  "name": "01-bienvenida",
+  "js": "st.sel=null; st.mode=null; renderList(); renderWelcome();"
+ },
+ {
+  "name": "02-crear",
+  "js": "openCreate(); await new Promise(r=>setTimeout(r,2500));",
+  "wait": 3000
+ },
+ {
+  "name": "03-crear-modpack",
+  "js": "cf.fromPack=true; renderCreate();",
+  "wait": 3500
+ },
+ {
+  "name": "04-consola",
+  "js": "cf.fromPack=false; st.mode=null;",
+  "after": "",
+  "tab": "console",
+  "wait": 3500
+ },
+ {
+  "name": "05-jugadores",
+  "tab": "players"
+ },
+ {
+  "name": "06-chat",
+  "tab": "chat"
+ },
+ {
+  "name": "06b-resumen",
+  "tab": "chat",
+  "clip": "#hSum",
+  "wait": 3000
+ },
+ {
+  "name": "07-estadisticas",
+  "tab": "stats"
+ },
+ {
+  "name": "08-amigos",
+  "tab": "friends",
+  "wait": 3000
+ },
+ {
+  "name": "08b-ayuda",
+  "tab": "friends",
+  "clip": ".card|No consiguen entrar",
+  "wait": 3000
+ },
+ {
+  "name": "09-amigos-tunel",
+  "tab": "friends",
+  "clip": "#tunnel",
+  "wait": 3000
+ },
+ {
+  "name": "10-mundo",
+  "tab": "world"
+ },
+ {
+  "name": "11-reglas",
+  "tab": "world",
+  "clip": "#wRules",
+  "wait": 3000
+ },
+ {
+  "name": "12-pregenerar",
+  "tab": "world",
+  "clip": "#wPregen",
+  "wait": 3000
+ },
+ {
+  "name": "13-paquetes",
+  "tab": "packs",
+  "wait": 3500
+ },
+ {
+  "name": "14-paquete-recursos",
+  "tab": "packs",
+  "clip": "#rpCard",
+  "wait": 3000
+ },
+ {
+  "name": "14b-datapacks",
+  "tab": "packs",
+  "clip": "#dpCard",
+  "wait": 3000
+ },
+ {
+  "name": "15-ajustes",
+  "tab": "settings"
+ },
+ {
+  "name": "16-ajustes-servidor",
+  "tab": "settings",
+  "clip": ".card.grid2"
+ },
+ {
+  "name": "17-version",
+  "tab": "settings",
+  "after": "await new Promise(r=>setTimeout(r,1500)); const sel=document.querySelector('#vTo'); sel.value='26.1'; document.querySelector('#vCheck').click(); await new Promise(r=>setTimeout(r,9000));",
+  "clip": "#vCard",
+  "wait": 800
+ },
+ {
+  "name": "18-reinicios",
+  "tab": "settings",
+  "clip": ".card|Reinicios automáticos"
+ },
+ {
+  "name": "18c-peligro",
+  "tab": "settings",
+  "clip": ".card|Zona peligrosa"
+ },
+ {
+  "name": "19-mods",
+  "tab": "mods",
+  "wait": 4000
+ },
+ {
+  "name": "19b-pack-amigos",
+  "tab": "mods",
+  "clip": ".card|Pack para tus amigos",
+  "wait": 3500
+ },
+ {
+  "name": "20-mods-config",
+  "tab": "mods",
+  "clip": "#mCfg",
+  "wait": 3500
+ },
+ {
+  "name": "21-copias",
+  "tab": "backups"
+ },
+ {
+  "name": "22-registros",
+  "tab": "logs",
+  "wait": 3000
+ },
+ {
+  "name": "23-preferencias",
+  "js": "st.sel=null; st.mode='prefs'; renderList(); renderView();",
+  "wait": 3000
+ },
+ {
+  "name": "24-movil",
+  "size": [
+   390,
+   844,
+   true
+  ],
+  "tab": "console",
+  "wait": 3000
+ },
+ {
+  "name": "25-diagnostico",
+  "tab": "logs",
+  "clip": ".card",
+  "wait": 3000
+ }
+]

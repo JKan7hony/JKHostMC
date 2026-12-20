@@ -1,0 +1,2183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JKHostMC</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%235b8c3a'/%3E%3Crect y='5' width='16' height='11' fill='%238a5a3b'/%3E%3Crect x='3' y='8' width='2' height='2' fill='%236e4630'/%3E%3Crect x='10' y='11' width='2' height='2' fill='%236e4630'/%3E%3C/svg%3E">
+<style>
+  @font-face { font-family: "Pixelify"; src: url("/fonts/pixelify.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }
+  :root {
+    /* materiales: cada color tiene un significado */
+    --cielo: #141a24;      /* fondo: cielo nocturno */
+    --piedra: #383b41;     /* paneles */
+    --piedra-hi: #50545c;  /* borde iluminado */
+    --piedra-lo: #222428;  /* borde en sombra */
+    --ranura: #16181b;     /* campos, consola: huecos hundidos */
+    --hierba: #5b9e32; --hierba-hi: #84c650; --hierba-lo: #3b6b1f;   /* acción principal, en línea */
+    --tierra: #7b5134; --tierra-lo: #573823;
+    --oro: #e7b73a;        /* arrancando, avisos */
+    --redstone: #c63a2c; --redstone-hi: #e2584a; --redstone-lo: #85231a;  /* borrar, errores */
+    --diamante: #62d9cf;   /* enlaces */
+    --text: #efeadf; --dim: #a8a497;
+    --pixel: "Pixelify", "Segoe UI", system-ui, sans-serif;
+    --body: "Segoe UI", system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, monospace;
+    --bevel: inset 2px 2px 0 var(--piedra-hi), inset -2px -2px 0 var(--piedra-lo);
+    --sunk: inset 2px 2px 0 #08090a, inset -2px -2px 0 #3f4248;
+    --edge: 0 0 0 2px #0a0b0d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.5 var(--body); background: var(--cielo); color: var(--text); display: grid; grid-template-rows: 62px 1fr; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: var(--diamante); text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+  h1, h2, h3 { font-family: var(--pixel); font-weight: 600; letter-spacing: .02em; line-height: 1.15; }
+  h1 { font-size: 30px; margin: 0; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  h3 { font-size: 16px; margin: 0 0 8px; }
+  .muted { color: var(--dim); }
+  .small { font-size: 12.5px; }
+
+  /* ---- cabecera: el nivel del suelo ---- */
+  header { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 18px 12px; background: var(--cielo); }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12px;
+    background:
+      repeating-linear-gradient(90deg, var(--hierba) 0 16px, var(--hierba-lo) 16px 20px, var(--hierba) 20px 28px, transparent 28px 32px) 0 6px / 100% 3px no-repeat,
+      linear-gradient(var(--hierba-hi) 0 3px, var(--hierba) 3px 6px, var(--tierra) 6px 100%); }
+  .logo { display: flex; align-items: center; gap: 10px; font: 600 22px var(--pixel); letter-spacing: .03em; }
+  .cube { width: 24px; height: 24px; background: linear-gradient(var(--hierba-hi) 0 4px, var(--hierba) 4px 9px, var(--tierra) 9px); box-shadow: inset -3px -3px 0 rgba(0,0,0,.3), var(--edge); }
+  header .tag { color: var(--dim); font-size: 13px; }
+  header .sp { flex: 1; }
+
+  .layout { display: grid; grid-template-columns: 268px 1fr; min-height: 0; }
+  aside { background: #1a1f29; border-right: 2px solid #0a0b0d; display: flex; flex-direction: column; min-height: 0; }
+  aside .list { flex: 1; overflow: auto; padding: 12px 10px; }
+  aside .foot { padding: 12px 10px; border-top: 2px solid #0a0b0d; }
+  aside .empty { color: var(--dim); padding: 6px 8px; font-size: 13px; }
+
+  /* ---- lista de servidores: cada uno, un bloque ---- */
+  .srv { display: grid; grid-template-columns: 14px 1fr; gap: 2px 12px; align-items: center; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; background: #252a35; box-shadow: inset 2px 2px 0 #333a48, inset -2px -2px 0 #161a22; }
+  .srv:hover { background: #2b3140; }
+  .srv.sel { background: var(--piedra); box-shadow: var(--bevel), 0 0 0 2px var(--hierba); }
+  .srv .n { font: 600 16px var(--pixel); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .srv .d { grid-column: 2; color: var(--dim); font-size: 12px; display: flex; gap: 10px; }
+
+  /* lámpara de estado */
+  .lamp { width: 14px; height: 14px; background: #3a3129; box-shadow: inset 2px 2px 0 #4a3f35, inset -2px -2px 0 #211b16, var(--edge); flex: none; }
+  .lamp.running { background: var(--hierba-hi); box-shadow: inset 2px 2px 0 #c4f39a, inset -2px -2px 0 var(--hierba-lo), var(--edge), 0 0 12px rgba(132,198,80,.65); }
+  .lamp.starting, .lamp.stopping, .lamp.installing { background: var(--oro); box-shadow: inset 2px 2px 0 #fbe39a, inset -2px -2px 0 #9a7418, var(--edge); animation: blink .9s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .45; } }
+
+  main { overflow: auto; min-height: 0; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 26px 28px 44px; }
+
+  /* ---- botones de bloque ---- */
+  .btn { background: var(--piedra); border: 0; padding: 8px 15px 9px; cursor: pointer; white-space: nowrap; font: 600 14px var(--pixel); letter-spacing: .02em; box-shadow: var(--bevel), var(--edge); }
+  .btn:hover:not(:disabled) { background: #43474e; }
+  .btn:active:not(:disabled) { box-shadow: var(--sunk), var(--edge); padding: 9px 15px 8px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn.primary { background: var(--hierba); color: #fff; text-shadow: 1px 1px 0 var(--hierba-lo); box-shadow: inset 2px 2px 0 var(--hierba-hi), inset -2px -2px 0 var(--hierba-lo), var(--edge); }
+  .btn.primary:hover:not(:disabled) { background: #66ad3a; }
+  .btn.danger { background: var(--redstone); color: #fff; text-shadow: 1px 1px 0 var(--redstone-lo); box-shadow: inset 2px 2px 0 var(--redstone-hi), inset -2px -2px 0 var(--redstone-lo), var(--edge); }
+  .btn.danger:hover:not(:disabled) { background: #d4463a; }
+  .btn.ghost { background: transparent; box-shadow: none; color: var(--dim); }
+  .btn.ghost:hover { color: var(--text); background: rgba(255,255,255,.06); }
+  .btn.wide { width: 100%; }
+
+  /* ---- paneles de piedra ---- */
+  .card { background: var(--piedra); padding: 18px 20px; box-shadow: var(--bevel), var(--edge); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stack > * + * { margin-top: 18px; }
+
+  /* ---- campos: ranuras hundidas ---- */
+  label.f { display: block; }
+  label.f > span { display: block; font-size: 12.5px; color: var(--dim); margin-bottom: 5px; }
+  input[type=text], input[type=number], input[type=time], select { color-scheme: dark; width: 100%; background: var(--ranura); border: 0; padding: 9px 11px; outline: none; box-shadow: var(--sunk); }
+  input[type=text]:focus, input[type=number]:focus, input[type=time]:focus, select:focus { box-shadow: var(--sunk), 0 0 0 2px var(--hierba); }
+  select option { background: var(--ranura); }
+  input[type=checkbox] { appearance: none; width: 18px; height: 18px; margin: 0; background: var(--ranura); box-shadow: var(--sunk); cursor: pointer; flex: none; position: relative; }
+  input[type=checkbox]:checked { background: var(--hierba); box-shadow: inset 2px 2px 0 var(--hierba-hi), inset -2px -2px 0 var(--hierba-lo); }
+  input[type=checkbox]:checked::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 8px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+
+  /* RAM: barra por segmentos */
+  input[type=range] { appearance: none; width: 100%; height: 16px; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 14px; background: repeating-linear-gradient(90deg, transparent 0 10px, var(--ranura) 10px 12px), linear-gradient(90deg, var(--hierba-hi) 0 var(--p, 0%), #262a30 var(--p, 0%)); box-shadow: var(--sunk); }
+  input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 22px; margin-top: -4px; background: var(--piedra); box-shadow: var(--bevel), var(--edge); }
+  .ram-val { color: var(--hierba-hi); font: 600 15px var(--pixel); }
+
+  /* ---- tipos de servidor ---- */
+  .loaders { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .loader { background: #2c2f34; border: 0; padding: 14px 12px 12px; cursor: pointer; text-align: left; box-shadow: var(--sunk); display: grid; grid-template-columns: 26px 1fr; gap: 4px 10px; align-items: start; }
+  .loader b { font: 600 17px var(--pixel); align-self: center; }
+  .loader span.d { grid-column: 1 / -1; color: var(--dim); font-size: 12px; line-height: 1.35; }
+  .loader:hover { background: #33363c; }
+  .loader.sel { background: var(--piedra); box-shadow: var(--bevel), 0 0 0 2px var(--hierba); }
+  .emblem { width: 26px; height: 26px; box-shadow: inset -3px -3px 0 rgba(0,0,0,.28), inset 3px 3px 0 rgba(255,255,255,.18), var(--edge); }
+  .emblem.vanilla { background: linear-gradient(var(--hierba-hi) 0 5px, var(--hierba) 5px 10px, var(--tierra) 10px); }
+  .emblem.paper { background: repeating-linear-gradient(#e9e4d6 0 5px, #c9c2b0 5px 6px); }
+  .emblem.fabric { background: repeating-conic-gradient(#d8c39c 0 25%, #b79f74 0 50%) 0 0 / 8px 8px; }
+  .emblem.forge { background: linear-gradient(#2a2c30 0 7px, #6b6f78 7px 15px, #2a2c30 15px 18px, #4c4f56 18px); }
+  .emblem.neoforge { background: linear-gradient(#e08a2e 0 9px, #6b6f78 9px 17px, #4c4f56 17px); }
+
+  /* ---- cabecera del servidor ---- */
+  .top { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .top .title { flex: 1; min-width: 260px; }
+  .top .sub { margin-top: 4px; }
+  .state { display: inline-flex; align-items: center; gap: 9px; font: 600 15px var(--pixel); }
+  .state.running { color: var(--hierba-hi); }
+  .state.starting, .state.stopping, .state.installing { color: var(--oro); }
+  .facts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .fact { font-size: 12.5px; padding: 3px 9px; background: #23262b; color: var(--dim); box-shadow: inset 1px 1px 0 #2f3238, inset -1px -1px 0 #151619; }
+  .fact b { color: var(--text); font-weight: 600; }
+  .ok-text { color: var(--hierba-hi); }
+
+  .banner { padding: 12px 16px; margin-bottom: 16px; display: flex; gap: 14px; align-items: center; background: var(--piedra); }
+  .banner.warn { box-shadow: inset 4px 0 0 var(--oro), var(--bevel), var(--edge); }
+  .banner.bad { box-shadow: inset 4px 0 0 var(--redstone), var(--bevel), var(--edge); }
+  .banner .t { flex: 1; }
+
+  /* ---- pestañas ---- */
+  /* la barra de objetos: una ranura por pestaña, la elegida enmarcada */
+  .tabs { position: relative; display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 20px; padding: 3px; background: #0c0e11; box-shadow: var(--edge), inset 0 0 0 1px #1d2026; }
+  .tabs .tab { white-space: nowrap; flex: 1 1 auto; }
+  .tab { position: relative; font: 600 14px var(--pixel); letter-spacing: 0; padding: 9px 8px 10px; cursor: pointer; border: 0; color: var(--dim); background: #22262d; box-shadow: inset 2px 2px 0 #2c313a, inset -2px -2px 0 #181b20; }
+  .tab:hover { color: var(--text); background: #292e36; }
+  .tab.sel { color: #fff; background: var(--piedra); box-shadow: inset 0 0 0 3px #e9e5d8, inset 0 0 0 4px #0c0e11, inset 6px 6px 0 0 #565b64; z-index: 1; }
+  .tab:focus-visible { outline: 2px solid var(--oro); outline-offset: -2px; }
+  .tab .badge { margin-left: 6px; }
+  /* si no caben en una fila, ranuras iguales como un inventario */
+  @media (max-width: 1259px) { .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  @media (max-width: 1103px) { .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 836px) and (max-width: 900px) { .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+  /* ---- barras de desplazamiento: un bloque de piedra en su ranura ---- */
+  ::-webkit-scrollbar { width: 14px; height: 14px; }
+  ::-webkit-scrollbar-track { background: #101216; box-shadow: inset 2px 0 0 #08090a, inset -1px 0 0 #1b1e23; }
+  ::-webkit-scrollbar-track:horizontal { box-shadow: inset 0 2px 0 #08090a, inset 0 -1px 0 #1b1e23; }
+  ::-webkit-scrollbar-thumb { background: #4b5058; border: 2px solid #101216; box-shadow: inset 2px 2px 0 #686d77, inset -2px -2px 0 #30333a; min-height: 36px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--hierba); box-shadow: inset 2px 2px 0 var(--hierba-hi), inset -2px -2px 0 var(--hierba-lo); }
+  ::-webkit-scrollbar-thumb:active { background: var(--hierba-hi); }
+  ::-webkit-scrollbar-corner { background: #101216; }
+  .console::-webkit-scrollbar, .log-view::-webkit-scrollbar, .chat-log::-webkit-scrollbar, .results::-webkit-scrollbar, .cfg-list::-webkit-scrollbar, .log-files::-webkit-scrollbar, aside .list::-webkit-scrollbar, .tbl-wrap::-webkit-scrollbar { width: 12px; height: 12px; }
+  .console::-webkit-scrollbar-track, .log-view::-webkit-scrollbar-track, .chat-log::-webkit-scrollbar-track, .cfg-edit::-webkit-scrollbar-track { background: #0a0b0d; box-shadow: none; }
+  .console::-webkit-scrollbar-thumb, .log-view::-webkit-scrollbar-thumb, .chat-log::-webkit-scrollbar-thumb, .cfg-edit::-webkit-scrollbar-thumb { border-color: #0a0b0d; }
+  ::selection { background: var(--hierba); color: #fff; }
+
+  /* botón de elegir archivo, como los demás */
+  input[type=file] { font-size: 13px; color: var(--dim); max-width: 100%; }
+  input[type=file]::file-selector-button { margin-right: 12px; padding: 7px 13px 8px; border: 0; cursor: pointer; color: var(--text); background: var(--piedra); font: 600 13px var(--pixel); letter-spacing: .02em; box-shadow: var(--bevel), var(--edge); }
+  input[type=file]::file-selector-button:hover { background: #43474e; }
+
+  /* ---- consola ---- */
+  .console-wrap { display: grid; grid-template-columns: 1fr 240px; gap: 16px; }
+  .side-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .perf .metric { margin: 0 0 12px; }
+  .perf .m-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: var(--dim); margin-bottom: 4px; }
+  .perf .m-head b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .spark { position: relative; height: 48px; background: var(--ranura); box-shadow: var(--sunk); }
+  .spark svg { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .sp-line { fill: none; stroke: #6bb33c; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .sp-area { fill: #6bb33c; opacity: .14; }
+  .sp-limit { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; opacity: .7; }
+  .sp-cross { stroke: var(--text); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .6; }
+  .sp-tip { position: absolute; top: -30px; padding: 3px 7px; background: #0a0b0d; box-shadow: var(--edge); font-size: 12px; white-space: nowrap; pointer-events: none; z-index: 2; }
+  .sp-tip b { font-variant-numeric: tabular-nums; }
+  .spark p { padding: 14px 8px; }
+  .lag { display: none; gap: 10px; align-items: center; padding: 8px 10px; margin: 0 0 10px; background: var(--ranura); box-shadow: var(--sunk); }
+  .lag.good, .lag.warn, .lag.bad { display: flex; }
+  .lag .ico { flex: none; width: 22px; height: 22px; display: grid; place-items: center; font-weight: 700; color: #0a0b0d; }
+  .lag.good .ico { background: var(--hierba-hi); } .lag.warn .ico { background: var(--oro); } .lag.bad .ico { background: var(--redstone); color: #fff; }
+  .lag .small { color: var(--dim); }
+  .console { background: #0c0e10; height: calc(100vh - 470px); min-height: 240px; overflow: auto; padding: 12px 14px; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; box-shadow: var(--sunk), var(--edge); }
+  .console .w { color: var(--oro); }
+  .console .e { color: #ff8478; }
+  .console .c { color: var(--hierba-hi); }
+  .console .u { color: var(--diamante); }
+  .cmdline { display: flex; gap: 10px; margin-top: 12px; }
+  .cmdline input { font-family: var(--mono); }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .quick .btn { padding: 5px 11px 6px; font-size: 13px; }
+  .players .p { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 2px solid var(--piedra-lo); }
+  .players .p b { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .players .p .btn { padding: 3px 8px 4px; font-size: 12px; }
+  .head { width: 20px; height: 20px; flex: none; display: grid; place-items: center; font: 700 12px var(--pixel); color: #fff; background: var(--tierra); box-shadow: inset -2px -2px 0 var(--tierra-lo), var(--edge); }
+
+  /* ---- direcciones para amigos ---- */
+  .addr { display: flex; align-items: center; gap: 10px; background: var(--ranura); padding: 9px 9px 9px 13px; font: 600 19px var(--pixel); letter-spacing: .04em; margin: 8px 0; box-shadow: var(--sunk); }
+  .addr span { flex: 1; user-select: all; }
+
+  .files .row { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 2px solid var(--piedra-lo); }
+  .files .row b { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drop { padding: 26px; text-align: center; color: var(--dim); cursor: pointer; background: #1d2024; box-shadow: var(--sunk); outline: 2px dashed #4a4e55; outline-offset: -10px; }
+  .drop.over { color: var(--text); outline-color: var(--hierba); background: #1f2a19; }
+  /* ---- buscador de Modrinth ---- */
+  .mods-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .results { margin-top: 12px; max-height: calc(100vh - 420px); min-height: 220px; overflow: auto; padding-right: 4px; }
+  .hit { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 12px 4px; border-bottom: 2px solid var(--piedra-lo); }
+  .hit img, .hit-icon { width: 48px; height: 48px; display: block; background: var(--ranura); box-shadow: var(--edge); }
+  .hit .name { font: 600 16px var(--pixel); }
+  .hit .name a { color: var(--text); text-decoration: none; }
+  .hit .name a:hover { color: var(--diamante); }
+  .hit .meta { color: var(--dim); font-size: 12px; }
+  .hit p { margin: 4px 0 0; font-size: 13px; color: #cfcabe; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .hit .note { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--oro); }
+  .hit .btn { align-self: center; }
+  .have { align-self: center; font: 600 14px var(--pixel); color: var(--hierba-hi); padding: 0 6px; }
+  .times { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-height: 34px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; font: 600 16px var(--pixel); background: var(--ranura); box-shadow: var(--edge); }
+  .chip button { border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; padding: 0 6px; }
+  .chip button:hover, .chip button:focus-visible { color: var(--redstone); }
+  .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; background: var(--redstone); color: #fff; font-size: 12px; line-height: 18px; text-align: center; box-shadow: var(--edge); }
+  .logs-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .log-files { max-height: calc(100vh - 380px); overflow-y: auto; overflow-x: hidden; }
+  .log-file { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; box-sizing: border-box; min-width: 0; text-align: left; padding: 8px 10px; margin: 0 0 4px; background: none; border: 0; cursor: pointer; }
+  .log-file b { font: 600 15px var(--pixel); }
+  .log-file:hover { background: var(--piedra-lo); }
+  .log-file.sel { background: var(--ranura); box-shadow: var(--sunk), inset 3px 0 0 var(--hierba); }
+  .log-file:focus-visible { outline: 2px solid var(--hierba); }
+  .log-tools { display: flex; gap: 14px; align-items: center; }
+  .log-tools input[type=text] { flex: 1; }
+  .log-view { margin: 0; height: calc(100vh - 460px); min-height: 240px; overflow: auto; background: var(--ranura); box-shadow: var(--sunk); padding: 10px 12px; font: 12.5px/1.5 Consolas, 'Cascadia Mono', monospace; white-space: pre-wrap; word-break: break-word; }
+  .l-bad { color: #ff8a7a; } .l-warn { color: var(--oro); } .l-cubo { color: var(--hierba-hi); }
+  .alerts .alert { display: flex; gap: 14px; padding: 7px 0; border-bottom: 2px solid var(--piedra-lo); color: #ffb3a8; }
+  .alerts .alert.seen { color: var(--dim); }
+  .alerts .when { flex: none; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .updates { padding: 10px 12px; margin: 0 0 12px; background: var(--ranura); box-shadow: var(--sunk), inset 3px 0 0 var(--oro); }
+  .updates .row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  .updates .row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg { display: inline-flex; margin: 0 0 16px; box-shadow: var(--edge); }
+  .seg button { padding: 9px 16px; border: 0; background: var(--piedra); color: var(--dim); font: 600 15px var(--pixel); cursor: pointer; box-shadow: inset 2px 2px 0 var(--piedra-hi, #4a4d54), inset -2px -2px 0 var(--piedra-lo); }
+  .seg button.sel { background: var(--ranura); color: var(--text); box-shadow: var(--sunk), inset 0 -3px 0 var(--hierba); }
+  .seg button:focus-visible { outline: 2px solid var(--hierba); outline-offset: -2px; }
+  .hit.pick { cursor: pointer; }
+  .hit.pick:hover { background: rgba(255,255,255,.03); }
+  .hit.pick.sel { background: var(--ranura); box-shadow: inset 3px 0 0 var(--hierba); }
+  .hit.pick:focus-visible { outline: 2px solid var(--hierba); outline-offset: -2px; }
+  .addr.big span { font: 600 18px var(--pixel); }
+  .players-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .players .p .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .players .tag { font: 600 13px var(--pixel); color: var(--oro); padding: 0 4px; }
+  .add-row { display: flex; gap: 8px; margin: 0 0 8px; }
+  .add-row input { flex: 1; min-width: 0; }
+  .backup-row > div { flex: 1; min-width: 0; }
+  .backup-row b { display: block; font: 600 16px var(--pixel); }
+  .props-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 16px; }
+  .check { display: flex; gap: 10px; align-items: center; padding: 8px 0; cursor: pointer; }
+  details summary { cursor: pointer; color: var(--dim); }
+  .adv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 12px; }
+  .adv label { display: grid; grid-template-columns: 200px 1fr; gap: 8px; align-items: center; font: 12px var(--mono); color: var(--dim); }
+
+  /* ---- bienvenida: el bloque ---- */
+  .welcome { text-align: center; padding: 64px 20px 40px; }
+  .welcome h1 { font-size: 36px; max-width: 24ch; margin: 0 auto 12px; }
+  .welcome p { max-width: 54ch; margin: 0 auto 26px; }
+  .iso { display: block; width: 150px; height: auto; margin: 0 auto 34px; filter: drop-shadow(0 18px 0 rgba(0,0,0,.35)); animation: land .6s cubic-bezier(.3,1.4,.5,1) both; }
+  @keyframes land { from { transform: translateY(-48px); opacity: 0; } }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--piedra); padding: 11px 18px; max-width: 640px; z-index: 50; box-shadow: var(--bevel), var(--edge), 0 10px 30px rgba(0,0,0,.5); }
+  .toast.bad { background: #4a2420; box-shadow: inset 4px 0 0 var(--redstone), var(--edge), 0 10px 30px rgba(0,0,0,.5); }
+  .overlay { position: fixed; inset: 0; background: rgba(12,15,21,.94); display: grid; place-items: center; z-index: 60; text-align: center; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(12,15,21,.75); display: grid; place-items: center; z-index: 70; }
+  .modal { background: var(--piedra); padding: 20px 22px; width: min(440px, 90vw); box-shadow: var(--bevel), var(--edge), 0 20px 60px rgba(0,0,0,.6); }
+  .modal p { margin: 0 0 12px; }
+  .steps { margin: 6px 0 0; padding-left: 20px; }
+  .steps li { margin: 6px 0; max-width: 90ch; }
+  .row-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { .iso, .lamp { animation: none !important; } }
+  .remote-only { display: none; }
+  body.remote .remote-only { display: block; }
+  body.remote #quitBtn, body.remote #prefsBtn, body.remote #sOpen, body.remote #lOpen, body.remote #bOpen, body.remote #mOpen, body.remote #mFriends, body.remote #tStart, body.remote #tStop, body.remote #tClaim { display: none !important; }
+  .diag { margin-bottom: 18px; box-shadow: var(--bevel), var(--edge), inset 4px 0 0 var(--redstone); }
+  .diag-head { display: flex; gap: 14px; align-items: flex-start; }
+  .diag-head h2 { margin: 2px 0 6px; }
+  .diag-head p { margin: 0 0 4px; }
+  .diag-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px; background: var(--redstone); color: #fff; box-shadow: var(--edge); }
+  .diag h3 { margin: 12px 0 4px; }
+  .diag-advice { margin: 0 0 12px; padding-left: 20px; }
+  .diag-advice li { margin: 3px 0; }
+  .cfg-list { max-height: 320px; overflow: auto; box-shadow: var(--sunk); background: var(--ranura); }
+  .cfg-file { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 7px 10px; border: 0; background: none; cursor: pointer; border-bottom: 1px solid var(--piedra-lo); }
+  .cfg-file:hover { background: rgba(255,255,255,.04); }
+  .cfg-file span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cfg-edit { width: 100%; min-height: 58vh; resize: vertical; font: 13px/1.5 Consolas, 'Cascadia Mono', monospace; background: #0d0e10; color: #e8e6df; border: 0; padding: 12px; box-shadow: var(--sunk); tab-size: 2; white-space: pre; }
+  .cfg-edit:focus { outline: 2px solid var(--hierba); }
+  .adv-box { background: var(--ranura); box-shadow: var(--sunk), inset 3px 0 0 var(--oro); padding: 10px; margin: 0 0 12px; }
+  .adv-box b { color: var(--oro); font-family: var(--pixel); }
+  .adv-box p { margin: 4px 0 8px; }
+  .adv-tip { display: block; width: 100%; text-align: left; font-size: 12.5px; padding: 6px 8px; margin: 0 0 6px; border: 0; cursor: pointer; background: #262a31; box-shadow: inset 2px 2px 0 #323741, inset -2px -2px 0 #17191e; }
+  .adv-tip:hover { background: #2e333c; }
+  .small-btn { padding: 4px 10px; font-size: 13px; }
+  .seg { display: inline-flex; box-shadow: var(--sunk); background: var(--ranura); padding: 3px; gap: 3px; }
+  .seg-b { border: 0; background: none; padding: 6px 12px; cursor: pointer; font: inherit; color: var(--dim); }
+  .seg-b.sel { background: #3a3f48; color: #fff; box-shadow: inset 2px 2px 0 #4a505b, inset -2px -2px 0 #24272d; }
+  .dp-off-h { margin: 14px 0 4px; font-size: 14px; }
+  .dp-off b { color: var(--dim); }
+  .pack-row { gap: 6px; } .pack-row > b { margin-right: 6px; }
+  .dp-size { color: var(--text); opacity: .75; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .dp-desc { display: block; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rp-now { display: flex; gap: 10px; align-items: center; margin: 0 0 8px; min-width: 0; }
+  .rp-now > div { min-width: 0; }
+  .rp-link { display: flex; gap: 8px; } .rp-link input { flex: 1; min-width: 0; }
+  .rp-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-tools { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 900px) { .chat-tools { grid-template-columns: 1fr 1fr; } .chat-tools #hQ { grid-column: 1 / -1; } }
+  .chat-log { max-height: 62vh; overflow: auto; background: #0d0e10; box-shadow: var(--sunk); padding: 6px 12px 12px; }
+  .chat-day { position: sticky; top: -6px; background: #0d0e10; margin: 0; padding: 10px 0 6px; font-size: 13px; color: var(--oro); text-transform: none; }
+  .chat-line { display: flex; gap: 12px; padding: 3px 0; line-height: 1.45; }
+  .chat-line .when { flex: none; color: #7d7a72; font-variant-numeric: tabular-nums; }
+  .chat-who { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--hierba-hi); cursor: pointer; }
+  .chat-who:hover { text-decoration: underline; }
+  .chat-in, .chat-out { color: #9a978f; }
+  .tbl-wrap { overflow-x: auto; }
+  .sum-tbl td, .sum-tbl th { white-space: nowrap; }
+  .sum-tbl th[scope="row"] { text-align: left; }
+  .chat-in::before { content: '→ '; color: var(--hierba-hi); }
+  .chat-out::before { content: '← '; color: #c9776c; }
+  .chat-srv { color: #d6a6ff; }
+  .ev-death { color: #e6a59c; }
+  .ev-death::before { content: '✝ '; }
+  .ev-adv { color: #e8d48a; }
+  .ev-adv::before { content: '★ '; }
+  .aside-note { margin: 0; padding: 12px 14px; background: #2a2d32; box-shadow: inset 3px 0 0 var(--piedra-hi); max-width: 60ch; }
+  .upg-sec { margin-top: 16px; padding-top: 12px; border-top: 2px solid var(--piedra-lo); }
+  .warn-line { color: var(--oro); }
+  .sub-card { background: var(--ranura); box-shadow: var(--sunk); padding: 14px 16px; }
+  .sub-card h3 { margin-bottom: 10px; }
+  .sub-card .btn { margin-top: 4px; }
+  .wlist .wrow { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 2px solid var(--piedra-lo); }
+  .wlist .wrow > div { flex: 1; min-width: 0; }
+  .note-line { color: var(--oro); font-size: 13px; }
+  .ok-line { color: #a6e07e; } .bad-line { color: #ff8b84; }
+  .upg { margin-top: 14px; } .upg ul { margin: 4px 0 10px; padding-left: 20px; } .upg h3 { margin-top: 10px; } .upg .warn-h { color: var(--oro); }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+  .rule { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 2px solid var(--piedra-lo); }
+  .rule > span { display: flex; flex-direction: column; }
+  .rule select, .rule input { width: 130px; flex: none; }
+  .pbar { height: 18px; background: var(--ranura); box-shadow: var(--sunk); margin: 6px 0 8px; }
+  .pbar > div { height: 100%; background: #6bb33c; transition: width .6s; }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th { text-align: left; font: 600 13px var(--pixel); color: var(--dim); padding: 6px 10px; border-bottom: 2px solid var(--piedra-lo); white-space: nowrap; }
+  .tbl td { padding: 9px 10px; border-bottom: 2px solid var(--piedra-lo); white-space: nowrap; }
+  .tbl .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tbl td .head { margin-right: 8px; display: inline-grid; vertical-align: middle; }
+  .wlist .tag, .rule .tag, .tbl .tag { font: 600 13px var(--pixel); color: var(--oro); padding: 0 4px; }
+  .tbl .tag.on { color: var(--hierba-hi); }
+  @media (max-width: 900px) {
+    body { grid-template-columns: minmax(0, 1fr); }
+    .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+    aside { flex-direction: row; border-right: 0; border-bottom: 2px solid #0a0b0d; min-width: 0; }
+    aside .list { display: flex; gap: 8px; overflow-x: auto; padding: 10px; min-width: 0; }
+    main { min-width: 0; }
+    aside .list .srv { min-width: 190px; margin: 0; }
+    aside .foot { border-top: 0; display: flex; align-items: center; }
+    .loaders { grid-template-columns: repeat(2, 1fr); } .grid2, .props-grid, .adv, .console-wrap, .mods-grid, .players-grid, .logs-grid, .rules { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    header .tag, .hide-sm { display: none; }
+    .seg { display: flex; } .seg-b { flex: 1; padding: 6px 8px; }
+    header { padding: 0 10px 12px; gap: 6px; flex-wrap: wrap; }
+    header .logo { font-size: 18px; } header .btn.ghost { padding: 6px 8px; font-size: 12px; }
+    .wrap { padding: 16px 12px 32px; }
+    .tabs { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+    .tabs { display: flex; flex-wrap: nowrap; scrollbar-width: none; }
+    .backup-row { flex-wrap: wrap; } .backup-row > div { flex-basis: 100%; } .backup-row .btn { flex: 1; } .tabs::-webkit-scrollbar { display: none; }
+    .tabs .tab { flex: none; padding: 8px 12px 9px; }
+    aside { flex-direction: column; }
+    aside .foot { padding: 0 10px 10px; }
+    aside .foot .btn { width: 100%; }
+    .wlist .wrow { flex-wrap: wrap; }
+    .wlist .wrow > div { flex-basis: 100%; }
+    .rule select, .rule input { width: 110px; }
+    .addr { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="cube"></div>JKHostMC</div>
+  <span class="tag">Servidores de Minecraft en tu PC</span>
+  <div class="sp"></div>
+  <button class="btn ghost" id="prefsBtn">Preferencias</button>
+  <form method="post" action="/logout" class="remote-only" style="margin:0"><button class="btn ghost">Salir</button></form>
+  <button class="btn ghost" id="quitBtn" title="Detiene todos los servidores guardando los mundos y cierra JKHostMC">Cerrar<span class="hide-sm"> JKHostMC</span></button>
+</header>
+<div class="layout">
+  <aside>
+    <div class="list" id="srvList"></div>
+    <div class="foot"><button class="btn primary wide" id="newBtn">+ Nuevo servidor</button></div>
+  </aside>
+  <main><div class="wrap" id="view"></div></main>
+</div>
+
+<script>
+const LOADERS = [
+  { id: 'vanilla', name: 'Vanilla', desc: 'El servidor oficial, sin mods.' },
+  { id: 'paper', name: 'Paper', desc: 'Más rápido. Admite plugins.' },
+  { id: 'fabric', name: 'Fabric', desc: 'Mods ligeros, versiones nuevas.' },
+  { id: 'forge', name: 'Forge', desc: 'Los modpacks clásicos.' },
+  { id: 'neoforge', name: 'NeoForge', desc: 'Sucesor de Forge (1.20.2+).' },
+];
+const LNAME = Object.fromEntries(LOADERS.map(l => [l.id, l.name]));
+const STATUS = { stopped: 'Detenido', installing: 'Instalando', starting: 'Iniciando', running: 'En línea', stopping: 'Deteniendo' };
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Abierto desde el móvil (acceso por la red local): lo marca una cookie al iniciar sesión.
+const REMOTE = document.cookie.split('; ').includes('cubohost_remoto=1');
+if (REMOTE) document.body.classList.add('remote');
+async function api(method, path, body, raw) {
+  const opt = { method, headers: {} };
+  if (raw !== undefined) { opt.body = raw; }
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
+  const r = await fetch('/api' + path, opt);
+  if (r.status === 401 && REMOTE) { location.href = '/login'; throw new Error('Inicia sesión otra vez'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+  return j;
+}
+let toastT;
+function toast(msg, bad) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast' + (bad ? ' bad' : '');
+  t.textContent = msg;
+  document.body.append(t);
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.remove(), bad ? 7000 : 3500);
+}
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+function copy(text) { navigator.clipboard.writeText(text).then(() => toast('Copiado: ' + text)); }
+const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+
+// Diálogo propio de la app (en vez de confirm/prompt del navegador).
+// Devuelve true/false, o el texto escrito (null si se cancela) cuando lleva campo de texto.
+function ask(msg, { input = false, ok = 'Aceptar', danger = false } = {}) {
+  return new Promise(resolve => {
+    const o = document.createElement('div'); o.className = 'modal-bg';
+    o.innerHTML = `<div class="modal"><p>${esc(msg)}</p>${input ? '<input type="text" id="askIn" autocomplete="off">' : ''}
+      <div class="row-actions" style="justify-content:flex-end;margin-top:14px">
+        <button class="btn" data-a="no">Cancelar</button><button class="btn ${danger ? 'danger' : 'primary'}" data-a="yes">${esc(ok)}</button></div></div>`;
+    const done = v => { o.remove(); document.removeEventListener('keydown', key); resolve(v); };
+    const yes = () => done(input ? $('#askIn', o).value : true), no = () => done(input ? null : false);
+    const key = e => { if (e.key === 'Escape') no(); if (e.key === 'Enter') yes(); };
+    o.querySelector('[data-a=yes]').onclick = yes;
+    o.querySelector('[data-a=no]').onclick = no;
+    o.onclick = e => { if (e.target === o) no(); };
+    document.addEventListener('keydown', key);
+    document.body.append(o);
+    (input ? $('#askIn', o) : o.querySelector('[data-a=yes]')).focus();
+  });
+}
+
+// La barra de RAM se rellena hasta el valor elegido, como una barra de experiencia.
+function fillRange(el) { el.style.setProperty("--p", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); }
+
+// ---------- estado ----------
+const st = { servers: [], sel: localStorage.sel || null, mode: 'detail', tab: 'console', es: null, cur: null };
+
+async function refresh() {
+  try { st.servers = await api('GET', '/servers'); } catch { return; }
+  renderList();
+  if (st.mode === 'detail' && st.sel && !st.servers.find(s => s.id === st.sel)) { st.sel = null; renderView(); }
+}
+function renderList() {
+  const el = $('#srvList');
+  if (!st.servers.length) { el.innerHTML = '<p class="empty">Aún no tienes servidores. Crea uno con el botón de abajo.</p>'; return; }
+  el.innerHTML = st.servers.map(s => `
+    <div class="srv ${s.id === st.sel && st.mode === 'detail' ? 'sel' : ''}" data-id="${esc(s.id)}">
+      <div class="lamp ${s.status}"></div><div class="n">${esc(s.name)}</div>
+      <div class="d"><span>${LNAME[s.loader]} ${esc(s.mc)}</span><span>${s.status === 'running' ? s.players.length + (s.players.length === 1 ? ' jugador' : ' jugadores') : STATUS[s.status]}</span></div>
+    </div>`).join('');
+  el.querySelectorAll('.srv').forEach(d => d.onclick = () => select(d.dataset.id));
+}
+function select(id) {
+  st.sel = id; localStorage.sel = id; st.mode = 'detail';
+  if (!['console', 'players', 'stats', 'friends', 'world', 'settings', 'mods', 'backups', 'logs'].includes(st.tab)) st.tab = 'console';
+  renderList(); renderView();
+}
+function renderView() {
+  if (st.es) { st.es.close(); st.es = null; }
+  if (st.mode === 'create') return renderCreate();
+  if (st.mode === 'prefs') return renderPrefs();
+  if (!st.sel) return renderWelcome();
+  renderDetail();
+}
+
+// ---------- bienvenida ----------
+// Bloque de hierba en perspectiva isométrica, píxel a píxel (8×8 por cara).
+function isoBlock() {
+  const n = 8, rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const grass = ['#6aad3c', '#5d9e34', '#78bd45', '#549530'], dirt = ['#7b5134', '#6c4629', '#86593a', '#5f3d24'];
+  const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  const face = (o, u, v, color, k, seed) => {
+    let out = '';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const p = (a, b) => `${(o[0] + a * u[0] + b * v[0]).toFixed(2)},${(o[1] + a * u[1] + b * v[1]).toFixed(2)}`;
+      const c = shade(color(i, j, rnd(i + seed, j)), k);
+      out += `<polygon points="${p(i, j)} ${p(i + 1, j)} ${p(i + 1, j + 1)} ${p(i, j + 1)}" fill="${c}" stroke="${c}" stroke-width=".6"/>`;
+    }
+    return out;
+  };
+  const top = (i, j, r) => grass[Math.floor(r * 4)];
+  const side = (i, j, r) => j === 0 || (j === 1 && r > .45) ? grass[Math.floor(r * 4)] : dirt[Math.floor(r * 4)];
+  return `<svg class="iso" viewBox="0 0 128 148" aria-hidden="true">
+    ${face([0, 37], [8, -4.625], [8, 4.625], top, 1, 1)}
+    ${face([0, 37], [8, 4.625], [0, 9.25], side, .82, 7)}
+    ${face([64, 74], [8, -4.625], [0, 9.25], side, .62, 13)}
+  </svg>`;
+}
+function renderWelcome() {
+  $('#view').innerHTML = `
+    <div class="welcome">
+      ${isoBlock()}
+      <h1>Monta tu servidor y juega con tus amigos</h1>
+      <p class="muted">Elige versión y tipo: Vanilla, Paper, Fabric, Forge o NeoForge. JKHostMC descarga todo lo necesario, incluido Java, y te dice qué dirección pasar a tus amigos.</p>
+      <p><button class="btn primary" id="w1">Crear mi primer servidor</button></p>
+    </div>`;
+  $('#w1').onclick = openCreate;
+}
+
+// ---------- crear ----------
+const cf = { loader: 'vanilla', snapshots: false };
+async function drawRemote() {
+  const r = await api('GET', '/remote').catch(e => (toast(e.message, true), null));
+  const el = $('#pfRemote'); if (!r || !el) return;
+  el.innerHTML = `<h2>Controlar desde el móvil</h2>
+    <p class="muted small" style="margin:-4px 0 12px">Enciende, apaga y mira la consola desde el móvil o desde otro ordenador conectado a <b>tu misma Wi-Fi</b>. Pide contraseña. Desde fuera no se puede cerrar JKHostMC, abrir carpetas ni cambiar estas preferencias.</p>
+    <form class="add-row" id="rmPassF" style="max-width:520px"><input type="password" id="rmPass" autocomplete="new-password" placeholder="${r.has_password ? 'Nueva contraseña (cambiarla cierra las sesiones abiertas)' : 'Elige una contraseña (mínimo 6 caracteres)'}" minlength="6"><button class="btn">${r.has_password ? 'Cambiar' : 'Guardar contraseña'}</button></form>
+    <label class="check"><input type="checkbox" id="rmOn" ${r.enabled ? 'checked' : ''} ${r.has_password ? '' : 'disabled'}> Permitir el acceso desde la red local${r.has_password ? '' : ' <span class="muted small">(pon antes una contraseña)</span>'}</label>
+    ${r.error ? `<p class="bad-line">✕ ${esc(r.error)}</p>` : ''}
+    ${r.running ? `<p class="small" style="margin:10px 0 4px">Escribe esta dirección en el navegador del móvil:</p>${r.urls.map(u => `<div class="addr big"><span>${esc(u)}</span><button class="btn" data-copy="${esc(u)}">Copiar</button></div>`).join('') || '<p class="muted small">No se encontró ninguna red local en este PC.</p>'}
+      <p class="muted small">La primera vez, Windows preguntará si dejas que JKHostMC use la red: marca <b>Redes privadas</b> y pulsa Permitir.</p>
+      <div class="row-actions"><button class="btn" id="rmOut">Cerrar sesión en todos los dispositivos${r.sessions ? ' (' + r.sessions + ')' : ''}</button></div>` : ''}`;
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+  $('#rmPassF').onsubmit = run(async e => { e.preventDefault(); await api('PUT', '/remote', { password: $('#rmPass').value }); toast('Contraseña guardada.'); drawRemote(); });
+  $('#rmOn').onchange = run(async e => { try { await api('PUT', '/remote', { enabled: e.target.checked }); toast(e.target.checked ? 'Acceso desde el móvil activado.' : 'Acceso desde el móvil desactivado.'); } finally { drawRemote(); } });
+  const o = $('#rmOut'); if (o) o.onclick = run(async () => { await api('POST', '/remote/logout-all'); toast('Sesiones cerradas.'); drawRemote(); });
+}
+async function renderPrefs() {
+  $('#view').innerHTML = '<p class="muted">Cargando…</p>';
+  const p = await api('GET', '/settings').catch(e => (toast(e.message, true), null));
+  if (!p || st.mode !== 'prefs') return;
+  $('#view').innerHTML = `
+    <div class="top"><div class="title"><h1>Preferencias</h1><div class="muted">Valen para JKHostMC entero, no para un servidor concreto.</div></div>
+      <button class="btn" id="pfBack">Volver</button></div>
+    <div class="stack" style="max-width:720px">
+      <div class="card">
+        <h2>Al cerrar la ventana</h2>
+        <label class="check"><input type="checkbox" id="pfTray" ${p.close_to_tray ? 'checked' : ''}> Seguir funcionando en la bandeja del sistema</label>
+        <p class="muted small" style="margin:8px 0 0">Los servidores siguen encendidos y tus amigos pueden seguir jugando. JKHostMC queda como un icono junto al reloj de Windows:
+          haz clic en él para volver a abrirlo, o clic derecho y «Cerrar JKHostMC y sus servidores» para apagarlo todo. Si lo desactivas, cerrar la ventana apaga los servidores.</p>
+      </div>
+      <div class="card">
+        <h2>Al encender el ordenador</h2>
+        <label class="check"><input type="checkbox" id="pfBoot" ${p.start_with_windows ? 'checked' : ''}> Abrir JKHostMC al iniciar Windows</label>
+        <p class="muted small" style="margin:8px 0 0">Se abre en silencio en la bandeja. Para que un servidor se encienda solo, marca también «Encender este servidor al abrir JKHostMC» en sus Ajustes.</p>
+      </div>
+      <div class="card" id="pfRemote"><h2>Controlar desde el móvil</h2><p class="muted">Cargando…</p></div>
+    </div>`;
+  drawRemote();
+  $('#pfBack').onclick = () => { st.mode = 'detail'; renderList(); renderView(); };
+  const save = run(async ch => { await api('PUT', '/settings', ch); toast('Guardado.'); });
+  $('#pfTray').onchange = e => save({ close_to_tray: e.target.checked });
+  $('#pfBoot').onchange = e => save({ start_with_windows: e.target.checked });
+}
+function openCreate() { st.mode = 'create'; renderList(); renderView(); }
+document.getElementById('prefsBtn').onclick = () => { st.mode = 'prefs'; renderList(); renderView(); };
+function createModeSwitch() {
+  return `<div class="seg" role="tablist">
+    <button class="${cf.fromPack ? '' : 'sel'}" data-mode="0">Elegir versión y loader</button>
+    <button class="${cf.fromPack ? 'sel' : ''}" data-mode="1">Desde un modpack</button></div>`;
+}
+function bindModeSwitch() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { cf.fromPack = b.dataset.mode === '1'; renderCreate(); });
+}
+function renderCreate() {
+  if (cf.fromPack) return renderCreatePack();
+  $('#view').innerHTML = `
+    <div class="top"><div class="title"><h1>Nuevo servidor</h1><div class="muted">Se guardará en su propia carpeta. Puedes tener varios.</div></div></div>
+    ${createModeSwitch()}
+    <div class="stack">
+      <div class="card">
+        <h2>1. Tipo de servidor</h2>
+        <div class="loaders">${LOADERS.map(l => `<button class="loader ${l.id === cf.loader ? 'sel' : ''}" data-l="${l.id}"><i class="emblem ${l.id}"></i><b>${l.name}</b><span class="d">${l.desc}</span></button>`).join('')}</div>
+      </div>
+      <div class="card grid2">
+        <label class="f"><span>2. Versión de Minecraft</span><select id="cMc"><option>Cargando…</option></select></label>
+        <label class="f" id="cLvWrap"><span>Versión del loader</span><select id="cLv"></select></label>
+        <label class="check small"><input type="checkbox" id="cSnap" ${cf.snapshots ? 'checked' : ''}> Mostrar snapshots y versiones de prueba</label>
+        <div></div>
+      </div>
+      <div class="card grid2">
+        <label class="f"><span>3. Nombre del servidor</span><input type="text" id="cName" value="Mi servidor" maxlength="40"></label>
+        <label class="f"><span>Memoria RAM <b id="cRamV" class="ram-val"></b></span><input type="range" id="cRam" min="1" max="16" step="0.5" value="4">
+          <span class="small muted">Con 4 GB va bien Vanilla o Paper. Para modpacks grandes, de 6 a 8 GB.</span></label>
+      </div>
+      <div class="card">
+        <label class="check"><input type="checkbox" id="cEula"> <span>Acepto el <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">EULA de Minecraft</a>. Hace falta para iniciar el servidor, y también puedes aceptarlo más tarde.</span></label>
+        <div class="row-actions" style="margin-top:10px"><button class="btn primary" id="cGo">Crear e instalar</button><button class="btn" id="cCancel">Cancelar</button></div>
+      </div>
+    </div>`;
+  bindModeSwitch();
+  document.querySelectorAll('.loader').forEach(b => b.onclick = () => { cf.loader = b.dataset.l; renderCreate(); });
+  const ram = $('#cRam'), ramV = $('#cRamV');
+  const upd = () => { ramV.textContent = ram.value + ' GB'; fillRange(ram); }; ram.oninput = upd; upd();
+  $('#cSnap').onchange = e => { cf.snapshots = e.target.checked; loadMc(); };
+  $('#cMc').onchange = loadLv;
+  $('#cCancel').onclick = () => { st.mode = 'detail'; renderList(); renderView(); };
+  $('#cGo').onclick = run(async () => {
+    const mc = $('#cMc').value;
+    if (!mc || mc === 'Cargando…') throw new Error('Elige una versión de Minecraft');
+    $('#cGo').disabled = true;
+    try {
+      const s = await api('POST', '/servers', {
+        name: $('#cName').value, mc, loader: cf.loader,
+        loader_version: cf.loader === 'vanilla' ? null : ($('#cLv').value || null),
+        ram_mb: Math.round(parseFloat(ram.value) * 1024), eula: $('#cEula').checked,
+      });
+      await refresh(); st.tab = 'console'; select(s.id);
+    } finally { const b = $('#cGo'); if (b) b.disabled = false; }
+  });
+  loadMc();
+}
+function renderCreatePack() {
+  $('#view').innerHTML = `
+    <div class="top"><div class="title"><h1>Nuevo servidor</h1><div class="muted">JKHostMC pone la versión de Minecraft, el loader y todos los mods del modpack.</div></div></div>
+    ${createModeSwitch()}
+    <div class="stack">
+      <div class="card">
+        <h2>1. Elige el modpack</h2>
+        <input type="text" id="pQ" placeholder="Busca en Modrinth: Fabulously Optimized, Cobblemon, Create…" autocomplete="off">
+        <div class="results" id="pRes" style="max-height:340px"><p class="muted">Cargando los más descargados…</p></div>
+        <p class="muted small" style="margin:10px 0 0">¿Ya tienes el archivo? <a href="#" id="pFileLink">Sube un .mrpack</a><input type="file" id="pFile" accept=".mrpack" hidden> <span id="pFileName"></span></p>
+      </div>
+      <div class="card grid2">
+        <label class="f"><span>2. Nombre del servidor</span><input type="text" id="cName" placeholder="El del modpack" maxlength="40"></label>
+        <label class="f"><span>Memoria RAM <b id="cRamV" class="ram-val"></b></span><input type="range" id="cRam" min="1" max="16" step="0.5" value="6">
+          <span class="small muted">Los modpacks suelen necesitar de 6 a 8 GB.</span></label>
+      </div>
+      <div class="card">
+        <label class="check"><input type="checkbox" id="cEula"> <span>Acepto el <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">EULA de Minecraft</a>. Hace falta para iniciar el servidor, y también puedes aceptarlo más tarde.</span></label>
+        <div class="row-actions" style="margin-top:10px"><button class="btn primary" id="cGo">Crear e instalar</button><button class="btn" id="cCancel">Cancelar</button></div>
+      </div>
+    </div>`;
+  bindModeSwitch();
+  let chosen = null, upload = null, req = 0, timer;
+  const ram = $('#cRam'); const upd = () => { $('#cRamV').textContent = ram.value + ' GB'; fillRange(ram); }; ram.oninput = upd; upd();
+  const LN = { fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge' };
+  const search = async () => {
+    const my = ++req;
+    const r = await api('GET', `/modpacks?q=${encodeURIComponent($('#pQ').value)}`).catch(e => (toast(e.message, true), null));
+    if (!r || my !== req || !$('#pRes')) return;
+    $('#pRes').innerHTML = r.hits.length ? r.hits.map(h => `
+      <div class="hit pick ${chosen === h.id ? 'sel' : ''}" data-id="${esc(h.id)}" data-t="${esc(h.title)}" tabindex="0" role="button">
+        ${h.icon ? `<img src="${esc(h.icon)}" alt="" loading="lazy">` : '<span class="cube hit-icon"></span>'}
+        <div class="info"><div class="name">${esc(h.title)}</div>
+          <div class="meta">de ${esc(h.author)}, ${fmtCount(h.downloads)} descargas${(h.loaders || []).length ? ', ' + h.loaders.map(l => LN[l]).join(' / ') : ''}</div>
+          <p>${esc(h.description)}</p></div>
+        <span class="have">${chosen === h.id ? 'Elegido' : ''}</span>
+      </div>`).join('') : '<p class="muted">No hay modpacks con ese nombre.</p>';
+    $('#pRes').querySelectorAll('[data-id]').forEach(el => el.onclick = el.onkeydown = e => {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault?.();
+      chosen = el.dataset.id; upload = null; $('#pFileName').textContent = '';
+      $('#pRes').querySelectorAll('.hit').forEach(x => { x.classList.toggle('sel', x === el); x.querySelector('.have').textContent = x === el ? 'Elegido' : ''; });
+      if (!$('#cName').value) $('#cName').placeholder = el.dataset.t;
+    });
+  };
+  $('#pQ').oninput = () => { clearTimeout(timer); timer = setTimeout(search, 350); };
+  $('#pFileLink').onclick = e => { e.preventDefault(); $('#pFile').click(); };
+  $('#pFile').onchange = e => {
+    upload = e.target.files[0] || null;
+    if (upload) { chosen = null; $('#pFileName').textContent = 'Elegido: ' + upload.name; $('#pRes').querySelectorAll('.hit').forEach(x => { x.classList.remove('sel'); x.querySelector('.have').textContent = ''; }); }
+  };
+  $('#cCancel').onclick = () => { st.mode = 'detail'; renderList(); renderView(); };
+  $('#cGo').onclick = run(async () => {
+    if (!chosen && !upload) throw new Error('Elige un modpack de la lista o sube un archivo .mrpack');
+    const b = $('#cGo'); b.disabled = true; b.textContent = 'Descargando el modpack…';
+    try {
+      const ram_mb = Math.round(parseFloat(ram.value) * 1024), name = $('#cName').value.trim(), eula = $('#cEula').checked;
+      const s = upload
+        ? await api('POST', `/servers/modpack/upload?ram_mb=${ram_mb}&eula=${eula}&name=${encodeURIComponent(name)}`, undefined, upload)
+        : await api('POST', '/servers/modpack', { project: chosen, name, ram_mb, eula });
+      await refresh(); st.tab = 'console'; select(s.id);
+    } finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Crear e instalar'; } }
+  });
+  search();
+}
+let mcReq = 0;
+async function loadMc() {
+  const sel = $('#cMc'); const my = ++mcReq;
+  sel.innerHTML = '<option>Cargando…</option>'; $('#cLv').innerHTML = '';
+  $('#cLvWrap').style.visibility = cf.loader === 'vanilla' ? 'hidden' : 'visible';
+  try {
+    const list = await api('GET', `/versions?loader=${cf.loader}&snapshots=${cf.snapshots}`);
+    if (my !== mcReq) return;
+    sel.innerHTML = list.map(v => `<option>${esc(v)}</option>`).join('');
+    loadLv();
+  } catch (e) { sel.innerHTML = '<option value="">No se pudo cargar</option>'; toast(e.message, true); }
+}
+let lvReq = 0;
+async function loadLv() {
+  if (cf.loader === 'vanilla') return;
+  const sel = $('#cLv'); const my = ++lvReq;
+  sel.innerHTML = '<option>Cargando…</option>';
+  try {
+    const r = await api('GET', `/loader-versions?loader=${cf.loader}&mc=${encodeURIComponent($('#cMc').value)}`);
+    if (my !== lvReq) return;
+    if (!r.versions.length) { sel.innerHTML = '<option value="">No hay versiones para esta versión de Minecraft</option>'; return; }
+    sel.innerHTML = r.versions.map(v => `<option value="${esc(v.id)}" ${v.id === r.default ? 'selected' : ''}>${esc(v.label)}</option>`).join('');
+  } catch (e) { sel.innerHTML = '<option value="">No se pudo cargar</option>'; toast(e.message, true); }
+}
+
+// ---------- detalle ----------
+function renderDetail() {
+  $('#view').innerHTML = `<div id="dTop"></div><div id="dBanners"></div>
+    <div class="tabs" id="dTabs"></div><div id="dBody"></div>`;
+  const es = new EventSource(`/api/servers/${encodeURIComponent(st.sel)}/events`);
+  st.es = es; st.cur = null;
+  es.addEventListener('status', e => { const prev = st.cur; st.cur = JSON.parse(e.data); onStatus(prev); });
+  es.addEventListener('clear', () => { const c = $('#console'); if (c) c.textContent = ''; st.lines = []; });
+  es.addEventListener('log', e => addLine(e.data));
+  st.lines = [];
+}
+function onStatus(prev) {
+  const s = st.cur;
+  const i = st.servers.findIndex(x => x.id === s.id);
+  if (i >= 0) { st.servers[i] = s; renderList(); }
+  renderTop();
+  if (!prev || prev.loader !== s.loader || !$('#dBody').children.length) { renderTabs(); renderTab(); }
+  else if (st.tab === 'console') renderPlayers();
+  else if (st.tab === 'friends' && prev.upnp_mapped !== s.upnp_mapped) renderTab();
+  if (prev && prev.alerts_unseen !== s.alerts_unseen) renderTabs();
+  if (st.tab === 'logs' && prev && prev.alerts_unseen !== s.alerts_unseen) tabLogs();
+  else if (st.tab === 'players' && (prev.status !== s.status || prev.players.join() !== s.players.join())) renderTab();
+  else if (st.tab === 'backups' && (prev.backing_up !== s.backing_up || prev.status !== s.status)) renderTab();
+}
+function renderTop() {
+  const s = st.cur;
+  const busy = ['installing', 'starting', 'stopping'].includes(s.status);
+  $('#dTop').innerHTML = `
+    <div class="top">
+      <div class="title">
+        <div class="state ${s.status}"><span class="lamp ${s.status}"></span>${STATUS[s.status]}${s.status === 'running' ? `, ${s.players.length} ${s.players.length === 1 ? 'jugador' : 'jugadores'}` : ''}</div>
+        <h1 class="sub">${esc(s.name)}</h1>
+        <div class="facts">
+          <span class="fact"><b>${LNAME[s.loader]} ${esc(s.mc)}</b>${s.loader_version ? ` con loader ${esc(s.loader_version)}` : ''}</span>
+          <span class="fact">Java <b>${s.java}</b></span><span class="fact"><b>${(s.ram_mb / 1024).toFixed(1)} GB</b> de RAM</span>
+          <span class="fact">Puerto <b>${s.port}</b></span>${s.next_restart && !s.restart_countdown ? `<span class="fact">Próximo reinicio <b>${whenRestart(s.next_restart)}</b></span>` : ''}</div>
+      </div>
+      <div class="row-actions">
+        ${s.status === 'stopped' ? (s.installed ? `<button class="btn primary" id="aStart">Iniciar servidor</button>` : `<button class="btn primary" id="aReinst">Reintentar instalación</button>`) : ''}
+        ${s.status === 'running' && !s.restart_countdown && !s.restarting ? `<button class="btn" id="aRestart">Reiniciar</button>` : ''}
+        ${['running', 'starting'].includes(s.status) ? `<button class="btn" id="aStop">Detener</button>` : ''}
+        ${['starting', 'stopping'].includes(s.status) ? `<button class="btn danger" id="aKill" title="Cierra Java sin guardar">Forzar cierre</button>` : ''}
+        ${busy && s.status === 'installing' ? '<span class="muted small">Instalando… mira la consola</span>' : ''}
+      </div>
+    </div>`;
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = run(f); };
+  on('aStart', async () => { await api('POST', `/servers/${s.id}/start`); st.tab = 'console'; renderTabs(); renderTab(); });
+  on('aStop', () => api('POST', `/servers/${s.id}/stop`));
+  on('aKill', async () => (await ask('¿Forzar el cierre? Se puede perder lo jugado desde el último guardado.', { ok: 'Forzar cierre', danger: true })) && api('POST', `/servers/${s.id}/kill`));
+  on('aReinst', () => api('POST', `/servers/${s.id}/reinstall`));
+  on('aRestart', async () => {
+    const n = s.players.length;
+    if (n) {
+      if (!(await ask(`Hay ${n === 1 ? '1 jugador conectado' : n + ' jugadores conectados'}. Se les avisará en el chat y el servidor se reiniciará dentro de 1 minuto.`, { ok: 'Reiniciar en 1 minuto' }))) return;
+      await api('POST', `/servers/${s.id}/restart`, { countdown: 60 });
+    } else {
+      if (!(await ask('¿Reiniciar el servidor ahora? Tardará lo mismo que al encenderlo.', { ok: 'Reiniciar' }))) return;
+      await api('POST', `/servers/${s.id}/restart`, { countdown: 0 });
+    }
+  });
+  let b = '';
+  if (s.alerts_unseen && st.tab !== 'logs') b += `<div class="banner bad"><div class="t">${s.alerts_unseen === 1 ? 'Hay 1 problema' : 'Hay ' + s.alerts_unseen + ' problemas'} sin revisar (copias, reinicios o cierres inesperados).</div><button class="btn" id="aAlerts">Ver registros</button></div>`;
+  if (s.restarting) b += `<div class="banner warn"><div class="t">Reiniciando el servidor… Tus amigos podrán volver a entrar cuando ponga «En línea».</div></div>`;
+  else if (s.restart_countdown) b += `<div class="banner warn"><div class="t">El servidor se reiniciará en <b id="rsLeft">${leftText(s.next_restart)}</b>. Los jugadores ya han recibido el aviso en el chat.</div><button class="btn" id="aRsCancel">Cancelar reinicio</button></div>`;
+  if (s.error) b += `<div class="banner bad"><div class="t">${esc(s.error)}</div></div>`;
+  if (!s.eula && s.status !== 'installing') b += `<div class="banner warn"><div class="t">Para iniciar el servidor tienes que aceptar el <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">EULA de Minecraft</a> (las condiciones de Mojang para servidores).</div><button class="btn primary" id="aEula">He leído y acepto</button></div>`;
+  $('#dBanners').innerHTML = b;
+  on('aEula', () => api('POST', `/servers/${s.id}/eula`));
+  on('aAlerts', () => { st.tab = 'logs'; renderTabs(); renderTab(); renderTop(); });
+  on('aRsCancel', () => api('DELETE', `/servers/${s.id}/restart`));
+}
+function leftText(ms) {
+  const t = Math.max(0, Math.ceil((ms - Date.now()) / 1000));
+  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function whenRestart(ms) {
+  const d = new Date(ms), now = new Date();
+  const hm = d.toTimeString().slice(0, 5);
+  return (d.toDateString() === now.toDateString() ? 'hoy a las ' : 'mañana a las ') + hm;
+}
+setInterval(() => { const el = $('#rsLeft'); if (el && st.cur) el.textContent = leftText(st.cur.next_restart); }, 1000);
+function tabsFor(s) {
+  const t = [['console', 'Consola'], ['players', 'Jugadores'], ['chat', 'Chat'], ['stats', 'Estadísticas'], ['friends', 'Conectar amigos'], ['world', 'Mundo'], ['packs', 'Paquetes'], ['settings', 'Ajustes']];
+  if (s.loader === 'paper') t.push(['mods', 'Plugins']);
+  else if (s.loader !== 'vanilla') t.push(['mods', 'Mods']);
+  t.push(['backups', 'Copias']);
+  t.push(['logs', s.alerts_unseen ? `Registros <span class="badge">${s.alerts_unseen}</span>` : 'Registros']);
+  return t;
+}
+function renderTabs() {
+  const t = tabsFor(st.cur);
+  if (!t.find(x => x[0] === st.tab)) st.tab = 'console';
+  $('#dTabs').innerHTML = t.map(([id, n]) => `<button class="tab ${id === st.tab ? 'sel' : ''}" data-t="${id}">${n}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => { st.tab = b.dataset.t; renderTabs(); renderTab(); });
+  const bar = $('#dTabs'), cur = bar.querySelector('.tab.sel');
+  if (cur && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = cur.offsetLeft - (bar.clientWidth - cur.offsetWidth) / 2;
+}
+function renderTab() {
+  ({ console: tabConsole, friends: tabFriends, settings: tabSettings, mods: tabMods, backups: tabBackups, players: tabPlayers, logs: tabLogs, world: tabWorld, stats: tabStats, packs: tabPacks, chat: tabChat })[st.tab]();
+}
+
+// ---------- consola ----------
+function lineClass(l) {
+  if (l.startsWith('[JKHostMC]')) return 'c';
+  if (l.startsWith('> ')) return 'u';
+  if (/\b(ERROR|SEVERE|FATAL)\b|Exception/.test(l)) return 'e';
+  if (/\bWARN(ING)?\b/.test(l)) return 'w';
+  return '';
+}
+function addLine(l) {
+  st.lines.push(l); if (st.lines.length > 3000) st.lines.shift();
+  const c = $('#console'); if (!c) return;
+  const near = c.scrollHeight - c.scrollTop - c.clientHeight < 60;
+  const d = document.createElement('div'); d.textContent = l; const k = lineClass(l); if (k) d.className = k;
+  c.append(d); while (c.childElementCount > 3000) c.firstChild.remove();
+  if (near) c.scrollTop = c.scrollHeight;
+}
+function tabConsole() {
+  $('#dBody').innerHTML = `
+    <div class="console-wrap">
+      <div>
+        <div class="console" id="console"></div>
+        <form class="cmdline" id="cmdF"><input type="text" id="cmd" placeholder="Escribe un comando (p. ej. op TuNombre, say hola, time set day)…" autocomplete="off"><button class="btn primary">Enviar</button></form>
+        <div class="quick">
+          <button class="btn" data-c="list">Ver jugadores</button><button class="btn" data-c="save-all">Guardar mundo</button>
+          <button class="btn" data-c="time set day">Hacer de día</button><button class="btn" data-c="weather clear">Quitar lluvia</button>
+          <button class="btn" data-c="whitelist list">Lista blanca</button>
+        </div>
+      </div>
+      <div class="side-stack">
+        <div class="card perf" id="perf">
+          <h3>Rendimiento</h3>
+          <div class="metric"><div class="m-head"><span>RAM en uso</span><b id="pfRam">–</b></div><div class="spark" id="pfRamC"></div></div>
+          <div class="metric"><div class="m-head"><span>CPU del equipo</span><b id="pfCpu">–</b></div><div class="spark" id="pfCpuC"></div></div>
+          <div id="pfAdv"></div>
+          <div class="lag" id="pfLag"></div>
+          <button class="btn" id="pfTps">Medir lag</button>
+        </div>
+        <div class="card players"><h3>Jugadores conectados</h3><div id="players"></div></div>
+      </div>
+    </div>`;
+  startPerf();
+  const c = $('#console');
+  const frag = document.createDocumentFragment();
+  for (const l of st.lines) { const d = document.createElement('div'); d.textContent = l; const k = lineClass(l); if (k) d.className = k; frag.append(d); }
+  c.append(frag); c.scrollTop = c.scrollHeight;
+  const hist = []; let hi = 0;
+  $('#cmdF').onsubmit = run(async e => {
+    e.preventDefault(); const inp = $('#cmd'); const v = inp.value.trim(); if (!v) return;
+    hist.push(v); hi = hist.length; inp.value = '';
+    await api('POST', `/servers/${st.cur.id}/command`, { cmd: v });
+  });
+  $('#cmd').onkeydown = e => {
+    if (e.key === 'ArrowUp' && hi > 0) { e.target.value = hist[--hi]; e.preventDefault(); }
+    if (e.key === 'ArrowDown') { hi = Math.min(hist.length, hi + 1); e.target.value = hist[hi] || ''; e.preventDefault(); }
+  };
+  document.querySelectorAll('.quick .btn').forEach(b => b.onclick = run(() => api('POST', `/servers/${st.cur.id}/command`, { cmd: b.dataset.c })));
+  renderPlayers();
+}
+function renderPlayers() {
+  const el = $('#players'); if (!el) return;
+  const s = st.cur;
+  if (s.status !== 'running') { el.innerHTML = `<p class="muted small">El servidor no está en línea.</p>`; return; }
+  if (!s.players.length) { el.innerHTML = `<p class="muted small">Nadie conectado todavía. Pasa la dirección de la pestaña «Conectar amigos».</p>`; return; }
+  el.innerHTML = s.players.map(p => `<div class="p"><span class="head">${esc(p[0].toUpperCase())}</span><b>${esc(p)}</b>
+    <button class="btn" data-c="op ${esc(p)}" title="Dar permisos de administrador">OP</button>
+    <button class="btn danger" data-c="kick ${esc(p)}">Expulsar</button></div>`).join('');
+  el.querySelectorAll('.btn').forEach(b => b.onclick = run(() => api('POST', `/servers/${s.id}/command`, { cmd: b.dataset.c })));
+}
+
+// ---------- túnel ----------
+let tunnelTimer = null;
+async function drawTunnel(port) {
+  const el = $('#tunnel'); if (!el) return;
+  const t = await api('GET', '/tunnel').catch(() => null);
+  if (!t || !$('#tunnel')) return;
+  const keepAddr = $('#tAddr')?.value;
+  const logsOpen = $('#tLogs')?.open;
+  const addr = t.addresses[0] || t.saved_address;
+  el.innerHTML = `
+    <div class="top" style="margin:0 0 6px"><div class="title"><h2 style="margin:0">Sin abrir puertos: túnel con playit.gg</h2></div>
+      <div class="state ${t.running ? 'running' : 'stopped'}"><span class="lamp ${t.running ? 'running' : 'stopped'}"></span>${t.preparing ? 'Preparando…' : t.running ? 'Túnel abierto' : 'Túnel cerrado'}</div></div>
+    <p class="muted small" style="margin:0 0 12px">Si tu router no deja abrir puertos o tu compañía usa CGNAT, playit.gg da a tus amigos una dirección que funciona siempre, sin tocar nada.
+      Es gratis, pero necesitas una cuenta de playit.gg. JKHostMC descarga su programa oficial y comprueba que no está alterado.</p>
+    ${t.claim_url ? `<div class="banner warn" style="margin:0 0 12px"><div class="t"><b>Falta vincularlo a tu cuenta.</b> Abre el enlace, inicia sesión o crea la cuenta en playit.gg y aprueba el agente.</div><button class="btn primary" id="tClaim">Abrir playit.gg</button></div>` : ''}
+    ${addr ? `<p class="small" style="margin:0 0 6px">Dirección para tus amigos:</p><div class="addr big"><span>${esc(addr)}</span><button class="btn" data-copy="${esc(addr)}">Copiar</button></div>` : ''}
+    <ol class="steps" style="margin-top:10px">
+      <li>Pulsa <b>Abrir túnel</b>. La primera vez se abrirá playit.gg en el navegador para vincularlo con tu cuenta.</li>
+      <li>En playit.gg crea un túnel de tipo <b>Minecraft Java</b> con dirección local <b>127.0.0.1</b> y puerto <b>${port}</b> (el de este servidor).</li>
+      <li>playit.gg te dará una dirección (algo como <span class="u">nombre.joinmc.link</span>). Si JKHostMC no la detecta sola, pégala aquí abajo para tenerla a mano.</li>
+    </ol>
+    <div class="row-actions" style="margin-top:10px">
+      ${t.running ? '<button class="btn" id="tStop">Cerrar túnel</button>' : `<button class="btn primary" id="tStart" ${t.preparing ? 'disabled' : ''}>Abrir túnel</button>`}
+      <form class="add-row" id="tAddrF" style="flex:1;margin:0"><input type="text" id="tAddr" placeholder="Dirección de tu túnel" value="${esc(t.saved_address || '')}"><button class="btn">Guardar</button></form>
+    </div>
+    <label class="check" style="margin-top:10px"><input type="checkbox" id="tAuto" ${t.autostart ? 'checked' : ''}> Abrir el túnel al abrir JKHostMC</label>
+    ${t.logs.length ? `<details id="tLogs" ${logsOpen ? 'open' : ''} style="margin-top:10px"><summary>Mensajes de playit.gg</summary><pre class="log-view" style="height:180px;min-height:0">${t.logs.map(esc).join('\n')}</pre></details>` : ''}`;
+  if (keepAddr !== undefined) $('#tAddr').value = keepAddr;
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+  const go = (id, f) => { const b = $('#' + id); if (b) b.onclick = run(f); };
+  go('tClaim', () => api('POST', '/open-url', { url: t.claim_url }));
+  go('tStart', async () => { $('#tStart').disabled = true; $('#tStart').textContent = 'Abriendo…'; try { await api('POST', '/tunnel/start'); } finally { drawTunnel(port); } });
+  go('tStop', async () => { await api('POST', '/tunnel/stop'); setTimeout(() => drawTunnel(port), 500); });
+  $('#tAddrF').onsubmit = run(async e => { e.preventDefault(); await api('PUT', '/tunnel', { address: $('#tAddr').value }); toast('Dirección guardada.'); drawTunnel(port); });
+  $('#tAuto').onchange = run(e => api('PUT', '/tunnel', { autostart: e.target.checked }));
+  clearTimeout(tunnelTimer);
+  if (t.running || t.preparing) tunnelTimer = setTimeout(() => { if ($('#tunnel') && document.activeElement?.id !== 'tAddr') drawTunnel(port); else if ($('#tunnel')) tunnelTimer = setTimeout(() => drawTunnel(port), 3000); }, 3000);
+}
+
+// ---------- rendimiento ----------
+let perfTimer = null;
+function fmtMem(mb) { return mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.round(mb) + ' MB'; }
+function hhmmss(t) { return new Date(t).toTimeString().slice(0, 8); }
+/** Mini gráfica de línea con cruz al pasar el ratón. Una sola serie, un solo eje. */
+function spark(el, pts, max, fmt, limit) {
+  const W = 200, H = 48;
+  if (!pts.length) { el.innerHTML = '<p class="muted small" style="margin:0">Aparecerá en unos segundos.</p>'; return; }
+  const t0 = pts[0][0], t1 = Math.max(pts[pts.length - 1][0], t0 + 1);
+  const x = t => (t - t0) / (t1 - t0) * W, y = v => H - 2 - Math.min(v, max) / max * (H - 4);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
+  const area = line + `L${x(pts[pts.length - 1][0]).toFixed(1)},${H}L${x(pts[0][0]).toFixed(1)},${H}Z`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Últimos ${Math.round((t1 - t0) / 60000) || 1} minutos">
+      ${limit ? `<line x1="0" x2="${W}" y1="${y(limit)}" y2="${y(limit)}" class="sp-limit"/>` : ''}
+      <path d="${area}" class="sp-area"/><path d="${line}" class="sp-line"/>
+      <line class="sp-cross" y1="0" y2="${H}" x1="-9" x2="-9"/></svg><div class="sp-tip" hidden></div>`;
+  const svg = el.querySelector('svg'), cross = el.querySelector('.sp-cross'), tip = el.querySelector('.sp-tip');
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(); const tx = t0 + (e.clientX - r.left) / r.width * (t1 - t0);
+    let best = pts[0]; for (const p of pts) if (Math.abs(p[0] - tx) < Math.abs(best[0] - tx)) best = p;
+    const px = x(best[0]); cross.setAttribute('x1', px); cross.setAttribute('x2', px);
+    tip.hidden = false; tip.textContent = '';
+    const v = document.createElement('b'); v.textContent = fmt(best[1]);
+    const when = document.createElement('span'); when.textContent = ' a las ' + hhmmss(best[0]);
+    tip.append(v, when);
+    tip.style.left = Math.min(Math.max(0, px / W * r.width - 50), r.width - 120) + 'px';
+  };
+  svg.onpointerleave = () => { tip.hidden = true; cross.setAttribute('x1', -9); cross.setAttribute('x2', -9); };
+}
+async function drawPerf() {
+  if (!$('#perf') || !st.cur) return;
+  const p = await api('GET', `/servers/${st.cur.id}/perf`).catch(() => null);
+  if (!p || !$('#perf')) return;
+  const last = p.samples[p.samples.length - 1];
+  $('#pfRam').textContent = last ? `${fmtMem(last[2])} de ${fmtMem(p.ram_mb)}` : '–';
+  $('#pfCpu').textContent = last ? Math.round(last[1]) + ' %' : '–';
+  if (!p.running) {
+    $('#pfRamC').innerHTML = $('#pfCpuC').innerHTML = '<p class="muted small" style="margin:0">Sin datos: el servidor está apagado.</p>';
+    $('#pfRam').textContent = $('#pfCpu').textContent = '–';
+  } else {
+    const maxRam = Math.max(p.ram_mb * 1.25, ...p.samples.map(x => x[2]));
+    spark($('#pfRamC'), p.samples.map(x => [x[0], x[2]]), maxRam, fmtMem, p.ram_mb);
+    spark($('#pfCpuC'), p.samples.map(x => [x[0], x[1]]), 100, v => Math.round(v) + ' %');
+  }
+  $('#pfTps').disabled = st.cur.status !== 'running';
+  drawAdvice(p.advice);
+}
+let advShown = null;
+function drawAdvice(a) {
+  const el = $('#pfAdv'); if (!el) return;
+  const key = a ? a.time + ':' + a.tips.length : null;
+  if (key === advShown && el.childElementCount === (a ? 1 : 0)) return;
+  advShown = key;
+  if (!a) { el.innerHTML = ''; return; }
+  const s = st.cur;
+  el.innerHTML = `<div class="adv-box"><b><span aria-hidden="true">!</span> ${{ lag: 'Hay lag', cpu: 'Procesador al límite', pc_memory: 'Poca memoria en el PC' }[a.kind] || 'Aviso'}</b>
+    <p class="small">${esc(a.message)}</p>
+    ${a.tips.map((t, i) => `<button class="adv-tip" data-i="${i}">${esc(t.text)}</button>`).join('')}
+    <button class="btn ghost small-btn" id="advHide">Ocultar</button></div>`;
+  el.querySelectorAll('[data-i]').forEach(b => b.onclick = run(async () => {
+    const t = a.tips[+b.dataset.i];
+    if (t.action === 'view_distance') { const r = await api('POST', `/servers/${s.id}/perf/fix`, { action: 'view_distance' }); toast(r.message); advShown = null; drawPerf(); }
+    else if (t.action === 'restart') { await api('POST', `/servers/${s.id}/restart`, { countdown: 60 }); toast('Reinicio en 1 minuto (avisando en el chat).'); }
+    else if (t.action === 'goto_world') { st.tab = 'world'; renderTabs(); renderTab(); }
+    else if (t.action === 'goto_settings') { st.tab = 'settings'; renderTabs(); renderTab(); }
+  }));
+  $('#advHide').onclick = run(async () => { await api('POST', `/servers/${s.id}/perf/fix`, { action: 'dismiss' }); advShown = null; drawAdvice(null); });
+}
+function startPerf() {
+  clearInterval(perfTimer);
+  drawPerf();
+  perfTimer = setInterval(() => { if (!$('#perf')) { clearInterval(perfTimer); return; } drawPerf(); }, 2000);
+  $('#pfTps').onclick = run(async () => {
+    const b = $('#pfTps'); b.disabled = true; b.textContent = 'Midiendo…';
+    try {
+      const r = await api('POST', `/servers/${st.cur.id}/perf/tps`);
+      const V = { good: ['Sin lag', '✓'], warn: ['Algo de lag', '!'], bad: ['Mucho lag', '✕'] }[r.verdict];
+      const el = $('#pfLag'); if (!el) return;
+      el.className = 'lag ' + r.verdict;
+      el.innerHTML = `<span class="ico" aria-hidden="true">${V[1]}</span><div><b>${V[0]}</b><div class="small">${r.tps} TPS de 20${r.mspt != null ? `, ${r.mspt} ms por tick` : ''}</div></div>`;
+    } finally { if (b.isConnected) { b.disabled = st.cur.status !== 'running'; b.textContent = 'Medir lag'; } }
+  });
+}
+
+// ---------- amigos ----------
+async function tabFriends() {
+  const s = st.cur;
+  $('#dBody').innerHTML = '<p class="muted">Comprobando tu red…</p>';
+  let n;
+  try { n = await api('GET', `/servers/${s.id}/network`); } catch (e) { $('#dBody').innerHTML = `<p>${esc(e.message)}</p>`; return; }
+  if (st.tab !== 'friends') return;
+  const addr = ip => n.port === 25565 ? ip : `${ip}:${n.port}`;
+  const box = ip => `<div class="addr"><span>${esc(addr(ip))}</span><button class="btn" data-copy="${esc(addr(ip))}">Copiar</button></div>`;
+  $('#dBody').innerHTML = `
+    <div class="stack">
+      ${s.status !== 'running' ? `<div class="banner warn"><div class="t">El servidor está ${STATUS[s.status].toLowerCase()}. Inícialo para que tus amigos puedan entrar.</div></div>` : ''}
+      <div class="grid2">
+        <div class="card">
+          <h2>En tu casa, misma WiFi</h2>
+          <p class="muted small">En Minecraft: Multijugador → Añadir servidor, y pega esta dirección:</p>
+          ${n.lan.length ? box(n.lan[0]) : '<p class="muted">No se detectó una red local.</p>'}
+          ${n.lan.length > 1 ? `<details class="small"><summary>Otras redes de este PC (solo si la de arriba no funciona)</summary>${n.lan.slice(1).map(box).join('')}<p class="muted">Suelen ser adaptadores virtuales (VirtualBox, Hyper-V…).</p></details>` : ''}
+          <p class="muted small">Tú puedes entrar desde este PC con <b>localhost${n.port === 25565 ? '' : ':' + n.port}</b>.</p>
+        </div>
+        <div class="card">
+          <h2>Desde otras casas, por internet</h2>
+          ${n.public_ip ? box(n.public_ip) : '<p class="muted">No se pudo averiguar tu IP pública.</p>'}
+          <p class="muted small">Para que esta dirección funcione, el router tiene que dejar pasar el puerto <b>${n.port}</b> (TCP) hacia este PC.</p>
+          <label class="check"><input type="checkbox" id="fUpnp" ${s.upnp ? 'checked' : ''}> Abrir el puerto automáticamente al iniciar (UPnP)</label>
+          <div class="row-actions"><button class="btn" id="fUpnpNow">Abrir el puerto ahora</button>${n.upnp_mapped ? '<span class="ok-text small">El puerto está abierto en el router</span>' : ''}</div>
+          <div id="fUpnpMsg" class="small" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <div class="card" id="tunnel"></div>
+      <div class="card">
+        <h2>¿No consiguen entrar?</h2>
+        <ol class="steps">
+          <li><b>Firewall de Windows:</b> la primera vez que inicies el servidor, Windows preguntará si permites «Java(TM) Platform SE binary» u «OpenJDK Platform binary». Marca <b>Redes privadas</b> (y públicas si tus amigos usan VPN) y pulsa Permitir.</li>
+          <li><b>UPnP desactivado:</b> entra en la web del router (normalmente <span class="u">192.168.1.1</span>) y crea una regla de «Port forwarding»: puerto ${n.port} TCP → ${esc(n.lan[0] || 'la IP de este PC')}.</li>
+          <li><b>CGNAT (fibra/4G sin IP propia):</b> si ni así funciona, tu operador comparte la IP. Usa el <b>túnel con playit.gg</b> de arriba, o una red privada como
+            <a href="https://tailscale.com" target="_blank" rel="noopener">Tailscale</a> o
+            <a href="https://www.radmin-vpn.com" target="_blank" rel="noopener">Radmin VPN</a> (tus amigos instalan lo mismo y entráis como si fuera red local).</li>
+          <li><b>Cuentas no premium:</b> si algún amigo no tiene Minecraft original, desactiva «Modo online» en Ajustes (menos seguro: activa la lista blanca).</li>
+          ${s.loader !== 'vanilla' && s.loader !== 'paper' ? `<li><b>Mods:</b> tus amigos necesitan ${LNAME[s.loader]} ${esc(s.mc)} y los mismos mods en su cliente.</li>` : ''}
+        </ol>
+        ${n.vpn.length ? `<p class="small">Redes VPN detectadas en este PC: ${n.vpn.map(v => `<b>${esc(v.name)}</b> → ${box(v.ip)}`).join('')}</p>` : ''}
+      </div>
+    </div>`;
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+  drawTunnel(n.port);
+  $('#fUpnp').onchange = run(async e => { await api('PATCH', `/servers/${s.id}`, { upnp: e.target.checked }); toast(e.target.checked ? 'Se abrirá el puerto al iniciar.' : 'UPnP desactivado.'); });
+  $('#fUpnpNow').onclick = run(async () => {
+    const m = $('#fUpnpMsg'); m.textContent = 'Buscando el router…'; m.className = 'small muted';
+    try { const r = await api('POST', `/servers/${s.id}/upnp`); m.textContent = r.message; m.className = 'small'; m.style.color = r.ok ? '#a6e07e' : '#f0cf7a'; }
+    catch (e) { m.textContent = e.message; m.style.color = '#ff8b84'; }
+  });
+}
+
+// ---------- ajustes ----------
+const PROPS = [
+  ['motd', 'Mensaje del servidor (MOTD)', 'text', 'A Minecraft Server'],
+  ['max-players', 'Jugadores máximos', 'number', '20'],
+  ['gamemode', 'Modo de juego', ['survival:Supervivencia', 'creative:Creativo', 'adventure:Aventura', 'spectator:Espectador'], 'survival'],
+  ['difficulty', 'Dificultad', ['peaceful:Pacífico', 'easy:Fácil', 'normal:Normal', 'hard:Difícil'], 'easy'],
+  ['level-seed', 'Semilla del mundo (solo mundos nuevos)', 'text', ''],
+  ['server-port', 'Puerto', 'number', '25565'],
+  ['view-distance', 'Distancia de renderizado', 'number', '10'],
+  ['simulation-distance', 'Distancia de simulación', 'number', '10'],
+  ['spawn-protection', 'Protección del spawn (bloques)', 'number', '16'],
+];
+const BOOLS = [
+  ['pvp', 'PvP (jugadores se pueden atacar)', 'true'],
+  ['online-mode', 'Modo online (solo cuentas originales)', 'true'],
+  ['white-list', 'Lista blanca (solo invitados)', 'false'],
+  ['allow-flight', 'Permitir volar (evita expulsiones con mods)', 'false'],
+  ['hardcore', 'Hardcore', 'false'],
+  ['enable-command-block', 'Bloques de comandos', 'false'],
+];
+async function tabSettings() {
+  const s = st.cur;
+  $('#dBody').innerHTML = '<p class="muted">Cargando…</p>';
+  const p = await api('GET', `/servers/${s.id}/properties`).catch(e => (toast(e.message, true), {}));
+  if (st.tab !== 'settings') return;
+  const known = new Set([...PROPS.map(x => x[0]), ...BOOLS.map(x => x[0])]);
+  const val = (k, d) => p[k] ?? d;
+  const field = ([k, label, type, d]) => Array.isArray(type)
+    ? `<label class="f"><span>${label}</span><select data-k="${k}">${type.map(o => { const [v, n] = o.split(':'); return `<option value="${v}" ${val(k, d) === v ? 'selected' : ''}>${n}</option>`; }).join('')}</select></label>`
+    : `<label class="f"><span>${label}</span><input type="${type}" data-k="${k}" value="${esc(val(k, d))}"></label>`;
+  const others = Object.keys(p).filter(k => !known.has(k)).sort();
+  $('#dBody').innerHTML = `
+    <div class="stack">
+      <div class="card">
+        <h2>Partida</h2>
+        <div class="props-grid">${PROPS.map(field).join('')}</div>
+        <div class="props-grid" style="margin-top:8px">${BOOLS.map(([k, label, d]) => `<label class="check"><input type="checkbox" data-k="${k}" data-bool ${val(k, d) === 'true' ? 'checked' : ''}> ${label}</label>`).join('')}</div>
+        ${others.length ? `<details style="margin-top:10px"><summary>Opciones avanzadas (${others.length})</summary><div class="adv">${others.map(k => `<label>${esc(k)}<input type="text" data-k="${esc(k)}" value="${esc(p[k])}"></label>`).join('')}</div></details>` : `<p class="muted small">Las demás opciones aparecerán aquí después de iniciar el servidor por primera vez.</p>`}
+        <div class="row-actions" style="margin-top:14px"><button class="btn primary" id="sSave">Guardar cambios</button><span class="muted small" style="align-self:center">Se aplican al reiniciar el servidor.</span></div>
+      </div>
+      <div class="card grid2">
+        <label class="f"><span>Nombre en el panel</span><input type="text" id="sName" value="${esc(s.name)}" maxlength="40"></label>
+        <label class="f"><span>Memoria RAM <b id="sRamV" class="ram-val"></b></span><input type="range" id="sRam" min="1" max="16" step="0.5" value="${s.ram_mb / 1024}"></label>
+        <div class="stack" style="gap:8px">
+          <label class="check"><input type="checkbox" id="sAuto" ${s.auto_restart !== false ? 'checked' : ''}> Volver a arrancar solo si se cae (hasta 3 veces en 10 minutos)</label>
+          <label class="check"><input type="checkbox" id="sBoot" ${s.autostart ? 'checked' : ''}> Encender este servidor al abrir JKHostMC</label>
+        </div>
+        <div class="row-actions"><button class="btn" id="sMeta">Guardar</button><button class="btn" id="sOpen">Abrir carpeta del servidor</button><button class="btn" id="sDup" ${s.status !== 'stopped' ? 'disabled title="Detén el servidor para duplicarlo"' : ''}>Duplicar servidor</button></div>
+      </div>
+      <div class="card" id="vCard">
+        <h2>Versión de Minecraft</h2>
+        <p class="muted small" style="margin:-4px 0 12px">Ahora: <b>${LNAME[s.loader]} ${esc(s.mc)}</b>. Al pasar a una versión más nueva, JKHostMC guarda antes una copia del mundo, actualiza los mods que tengan versión nueva y aparta los que no (en la carpeta <span class="u">mods-desactivados</span>, sin borrarlos). No se puede volver a una versión anterior.</p>
+        <div class="row-actions"><select id="vTo"><option>Cargando versiones…</option></select><button class="btn" id="vCheck">Comprobar compatibilidad</button></div>
+        <div id="vRes"></div>
+      </div>
+      <div class="card">
+        <h2>Reinicios automáticos</h2>
+        <p class="muted small" style="margin:-4px 0 12px">Reiniciar de vez en cuando libera memoria y quita el lag que se acumula con las horas, sobre todo con mods. Solo se reinicia si el servidor está encendido a esa hora.</p>
+        <label class="check"><input type="checkbox" id="rOn" ${s.restart?.enabled ? 'checked' : ''}> Reiniciar todos los días a estas horas</label>
+        <div class="times" id="rTimes"></div>
+        <div class="row-actions" style="margin-top:10px;align-items:end">
+          <label class="f" style="margin:0;width:130px"><span>Añadir hora</span><input type="time" id="rNew" value="05:00"></label>
+          <button class="btn" id="rAdd">Añadir</button>
+          <label class="f" style="margin:0 0 0 auto"><span>Avisar en el chat</span><select id="rWarn">${[[0, 'Sin aviso'], [1, '1 minuto antes'], [5, '5 minutos antes'], [10, '10 minutos antes'], [15, '15 minutos antes']].map(([v, n]) => `<option value="${v}" ${(s.restart?.warn_minutes ?? 5) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        </div>
+        <div class="row-actions" style="margin-top:14px"><button class="btn primary" id="rSave">Guardar reinicios</button></div>
+      </div>
+      <div class="card">
+        <h2>Zona peligrosa</h2>
+        <div class="row-actions">
+          <button class="btn" id="sReinst" ${s.status !== 'stopped' ? 'disabled' : ''}>Reinstalar archivos del servidor</button>
+          <button class="btn danger" id="sDel" ${s.status !== 'stopped' ? 'disabled' : ''}>Eliminar servidor y su mundo</button>
+        </div>
+        <p class="muted small">Reinstalar vuelve a descargar el servidor sin borrar el mundo ni los mods. Al eliminarlo, sus copias de seguridad se conservan en la carpeta de copias.</p>
+      </div>
+    </div>`;
+  let times = [...(s.restart?.times || ['05:00'])];
+  const drawTimes = () => {
+    $('#rTimes').innerHTML = times.length ? times.map((t, i) => `<span class="chip">${t}<button title="Quitar" data-i="${i}">×</button></span>`).join('') : '<span class="muted small">No hay ninguna hora. Añade al menos una.</span>';
+    $('#rTimes').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { times.splice(+b.dataset.i, 1); drawTimes(); });
+  };
+  drawTimes();
+  $('#rAdd').onclick = () => { const v = $('#rNew').value; if (v && !times.includes(v)) { times.push(v); times.sort(); drawTimes(); } };
+  $('#rSave').onclick = run(async () => {
+    const restart = { enabled: $('#rOn').checked, times, warn_minutes: parseInt($('#rWarn').value) };
+    if (restart.enabled && !times.length) throw new Error('Añade al menos una hora para los reinicios.');
+    const r = await api('PATCH', `/servers/${s.id}`, { restart });
+    st.cur = r; times = [...r.restart.times]; drawTimes();
+    toast(r.restart.enabled ? 'Reinicios guardados: todos los días a las ' + r.restart.times.join(', ') + '.' : 'Reinicios automáticos desactivados.');
+  });
+  const ram = $('#sRam'); const u = () => { $('#sRamV').textContent = ram.value + ' GB'; fillRange(ram); }; ram.oninput = u; u();
+  $('#sSave').onclick = run(async () => {
+    const ch = {};
+    document.querySelectorAll('[data-k]').forEach(el => {
+      const k = el.dataset.k; const v = el.hasAttribute('data-bool') ? String(el.checked) : el.value;
+      const d = [...PROPS, ...BOOLS.map(([a, b, c]) => [a, b, null, c])].find(x => x[0] === k)?.[3];
+      if ((p[k] ?? d) !== v) ch[k] = v;
+    });
+    if (!Object.keys(ch).length) return toast('No hay cambios.');
+    await api('PUT', `/servers/${s.id}/properties`, ch);
+    toast('Guardado.' + (s.status === 'running' ? ' Reinicia el servidor para aplicarlo.' : ''));
+    tabSettings();
+  });
+  $('#sMeta').onclick = run(async () => { await api('PATCH', `/servers/${s.id}`, { name: $('#sName').value, ram_mb: Math.round(parseFloat(ram.value) * 1024), auto_restart: $('#sAuto').checked, autostart: $('#sBoot').checked }); toast('Guardado.'); });
+  $('#sOpen').onclick = run(() => api('POST', `/servers/${s.id}/open?folder=root`));
+  $('#sDup').onclick = run(async () => {
+    const n = await ask(`Se hará una copia exacta de «${s.name}» con su mundo, mods y ajustes, en otro puerto. Nombre de la copia (déjalo vacío para «${s.name} (copia)»):`, { input: true, ok: 'Duplicar' });
+    if (n === null) return;
+    const b = $('#sDup'); b.disabled = true; b.textContent = 'Duplicando…';
+    try { const r = await api('POST', `/servers/${s.id}/duplicate`, { name: n }); await refresh(); toast(`Creado «${r.name}».`); st.tab = 'console'; select(r.id); }
+    finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Duplicar servidor'; } }
+  });
+  versionCard(s);
+  $('#sReinst').onclick = run(async () => { await api('POST', `/servers/${s.id}/reinstall`); st.tab = 'console'; renderTabs(); renderTab(); });
+  $('#sDel').onclick = run(async () => {
+    const n = await ask(`Esto borra «${s.name}» y su mundo para siempre. Escribe el nombre del servidor para confirmar:`, { input: true, ok: "Eliminar", danger: true });
+    if (n === null) return;
+    if (n.trim() !== s.name) throw new Error('El nombre no coincide; no se ha borrado nada.');
+    await api('DELETE', `/servers/${s.id}`);
+    st.sel = null; localStorage.removeItem('sel'); await refresh(); renderView(); toast('Servidor eliminado.');
+  });
+}
+
+// ---------- versión de Minecraft ----------
+async function versionCard(s) {
+  const list = await api('GET', `/versions?loader=${s.loader}`).catch(() => null);
+  const sel = $('#vTo'); if (!sel || !list) return;
+  const i = list.indexOf(s.mc);
+  const newer = i >= 0 ? list.slice(0, i) : list.filter(v => v !== s.mc);
+  if (!newer.length) { sel.innerHTML = '<option>Ya tienes la versión más nueva</option>'; sel.disabled = true; $('#vCheck').disabled = true; return; }
+  sel.innerHTML = newer.map(v => `<option value="${esc(v)}">Minecraft ${esc(v)}</option>`).join('');
+  $('#vCheck').onclick = run(async () => {
+    const to = sel.value, box = $('#vRes'), b = $('#vCheck');
+    b.disabled = true; b.textContent = 'Comprobando…'; box.innerHTML = '';
+    try {
+      const r = await api('POST', `/servers/${s.id}/upgrade/check`, { mc: to });
+      const items = (l, f) => l.map(x => `<li>${esc(x.title || x.file)}${f ? f(x) : ''}</li>`).join('');
+      const hasMods = r.update.length + r.incompatible.length + r.unknown.length > 0;
+      box.innerHTML = `<div class="upg">
+        ${r.loader_ok ? `<p class="ok-line">✓ ${LNAME[s.loader]} ya tiene versión para Minecraft ${esc(to)}${r.loader_version ? ' (' + esc(r.loader_version) + ')' : ''}.</p>`
+          : `<p class="bad-line">✕ ${LNAME[s.loader]} todavía no tiene versión para Minecraft ${esc(to)}. Prueba más adelante o elige otra.</p>`}
+        ${r.update.length ? `<h3>Se actualizarán (${r.update.length})</h3><ul>${items(r.update, x => ` <span class="muted">→ ${esc(x.new)}</span>`)}</ul>` : ''}
+        ${r.incompatible.length ? `<h3 class="warn-h">Sin versión para ${esc(to)}: se apartarán (${r.incompatible.length})</h3><ul>${items(r.incompatible)}</ul><p class="muted small">Si alguno es imprescindible, quizás te convenga esperar a que lo actualicen.</p>` : ''}
+        ${r.unknown.length ? `<h3>No están en Modrinth, revísalos tú (${r.unknown.length})</h3><ul>${items(r.unknown)}</ul>` : ''}
+        ${!hasMods && s.loader !== 'vanilla' ? '<p class="muted small">No hay mods que comprobar.</p>' : ''}
+        ${packsPlan(r.packs, to)}
+        ${r.loader_ok ? `<div class="row-actions" style="margin-top:12px"><button class="btn primary" id="vGo" ${s.status !== 'stopped' ? 'disabled' : ''}>Cambiar a Minecraft ${esc(to)}</button>${s.status !== 'stopped' ? '<span class="muted small">Detén el servidor primero.</span>' : ''}</div>` : ''}
+      </div>`;
+      const go = $('#vGo'); if (go) go.onclick = run(async () => {
+        if (!(await ask(`Se guardará una copia del mundo y «${s.name}» pasará de ${s.mc} a ${to}. El mundo se convertirá a la versión nueva y ya no podrá abrirse en ${s.mc}. ¿Continuar?`, { ok: 'Cambiar de versión' }))) return;
+        await api('POST', `/servers/${s.id}/upgrade`, { mc: to });
+        toast('Cambiando de versión: sigue el progreso en la consola.');
+        st.tab = 'console'; renderTabs(); renderTab();
+      });
+    } catch (e) { box.innerHTML = `<p class="bad-line">✕ ${esc(e.message)}</p>`; }
+    finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Comprobar compatibilidad'; } }
+  });
+}
+
+function packsPlan(p, to) {
+  if (!p) return '';
+  const items = (l, f) => l.map(x => `<li>${esc(x.title || x.file)}${f ? f(x) : ''}</li>`).join('');
+  const n = p.update.length + p.incompatible.length + p.unknown.length;
+  const rp = p.resource;
+  const RP = {
+    ok: x => `<p class="ok-line">✓ El paquete de recursos «${esc(x.title)}» ya vale para ${esc(to)}.</p>`,
+    update: x => `<p class="ok-line">✓ El paquete de recursos «${esc(x.title)}» se cambiará a su versión ${esc(x.new)}.</p>`,
+    incompatible: x => `<p class="warn-line">! «${esc(x.title)}» no tiene versión para ${esc(to)}. Se deja puesto: suele seguir funcionando, pero el juego avisará de que es de otra versión.</p>`,
+    unknown: x => `<p class="warn-line">! El paquete de recursos es un enlace propio: comprueba tú que funciona en ${esc(to)}.</p>`,
+  };
+  if (!n && !rp) return '';
+  return `<h3 class="upg-sec">Paquetes de datos y de recursos</h3>
+    ${p.update.length ? `<h3>Paquetes de datos que se actualizarán (${p.update.length})</h3><ul>${items(p.update, x => ` <span class="muted">→ ${esc(x.new)}</span>`)}</ul>` : ''}
+    ${p.incompatible.length ? `<h3 class="warn-h">Paquetes de datos sin versión para ${esc(to)}: se desactivarán (${p.incompatible.length})</h3><ul>${items(p.incompatible)}</ul><p class="muted small">No se borran: puedes reactivarlos en Paquetes cuando salga su versión.</p>` : ''}
+    ${p.unknown.length ? `<h3>Paquetes de datos que no están en Modrinth, revísalos tú (${p.unknown.length})</h3><ul>${items(p.unknown)}</ul><p class="muted small">Un paquete de una versión antigua puede dejar de funcionar o dar errores al arrancar.</p>` : ''}
+    ${rp ? RP[rp.state](rp) : ''}`;
+}
+
+// ---------- mundo ----------
+const WTYPES = [['normal', 'Normal'], ['flat', 'Plano'], ['amplified', 'Amplificado (montañas enormes)'], ['large_biomes', 'Biomas grandes']];
+function fmtDate(ms) { return ms ? new Date(ms).toLocaleString('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; }
+function ago(ms) {
+  if (!ms) return '—';
+  const d = (Date.now() - ms) / 1000, r = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+  if (d < 3600) return r.format(-Math.max(1, Math.round(d / 60)), 'minute');
+  if (d < 86400) return r.format(-Math.round(d / 3600), 'hour');
+  if (d < 86400 * 60) return r.format(-Math.round(d / 86400), 'day');
+  return r.format(-Math.round(d / 86400 / 30), 'month');
+}
+function tabWorld() {
+  const s = st.cur;
+  $('#dBody').innerHTML = `<div class="stack">
+    <div class="card" id="wWorlds"><h2>Mundos</h2><p class="muted">Cargando…</p></div>
+    <div class="card" id="wRules"><h2>Reglas del juego</h2><p class="muted">${s.status === 'running' ? 'Preguntando al servidor…' : 'Cargando…'}</p></div>
+    ${s.loader !== 'vanilla' ? '<div class="card" id="wPregen"><h2>Pregenerar el mapa</h2><p class="muted">Cargando…</p></div>' : ''}
+  </div>`;
+  drawWorlds(); drawRules(); if (s.loader !== 'vanilla') drawPregen();
+}
+async function drawWorlds() {
+  const s = st.cur, el = () => $('#wWorlds');
+  const w = await api('GET', `/servers/${s.id}/worlds`).catch(e => (toast(e.message, true), null));
+  if (!w || !el() || st.cur.id !== s.id) return;
+  const stopped = s.status === 'stopped';
+  const pending = w.worlds.find(x => x.active && !x.exists);
+  el().innerHTML = `
+    <h2>Mundos</h2>
+    ${stopped ? '' : '<p class="note-line">Detén el servidor para cambiar, crear o importar mundos.</p>'}
+    ${pending ? `<p class="muted small">«${esc(pending.name)}» se creará la próxima vez que enciendas el servidor${w.seed ? ', con la semilla <b>' + esc(w.seed) + '</b>' : ''}.</p>` : ''}
+    <div class="wlist">${w.worlds.filter(x => x.exists).map(x => `<div class="wrow">
+        <div><b>${esc(x.name)}</b> ${x.active ? '<span class="tag">En uso</span>' : ''}<div class="muted small">${x.size_mb} MB · guardado el ${fmtDate(x.modified)}</div></div>
+        ${x.active ? '' : `<button class="btn" data-w="switch" data-n="${esc(x.name)}" ${stopped ? '' : 'disabled'}>Usar este mundo</button><button class="btn danger" data-w="delete" data-n="${esc(x.name)}" ${stopped ? '' : 'disabled'}>Borrar</button>`}
+      </div>`).join('') || '<p class="muted small">Todavía no hay ningún mundo: se crea la primera vez que enciendes el servidor.</p>'}</div>
+    <div class="grid2" style="margin-top:16px">
+      <form class="sub-card" id="wNew">
+        <h3>Crear un mundo nuevo</h3>
+        <label class="f"><span>Nombre</span><input type="text" id="wName" maxlength="40" placeholder="mundo-2" required></label>
+        <label class="f"><span>Semilla (opcional)</span><input type="text" id="wSeed" maxlength="64" placeholder="Vacío = al azar"></label>
+        <label class="f"><span>Tipo de mundo</span><select id="wType">${WTYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+        <button class="btn primary" ${stopped ? '' : 'disabled'}>Crear y usar este mundo</button>
+        <p class="muted small">El mundo actual no se borra: puedes volver a él cuando quieras.</p>
+      </form>
+      <div class="sub-card">
+        <h3>Traer un mundo</h3>
+        <label class="f"><span>Desde un archivo .zip</span><input type="file" id="wZip" accept=".zip"></label>
+        <button class="btn" id="wUp" ${stopped ? '' : 'disabled'}>Subir y usar</button>
+        ${w.saves.length && !REMOTE ? `<label class="f" style="margin-top:14px"><span>Desde tus partidas de un jugador en este PC</span><select id="wSave">${w.saves.map(x => `<option value="${esc(x.folder)}">${esc(x.folder)} (${fmtDate(x.modified)})</option>`).join('')}</select></label>
+          <button class="btn" id="wCopy" ${stopped ? '' : 'disabled'}>Copiar y usar</button>` : ''}
+        <p class="muted small">La partida original no se toca: se usa una copia.</p>
+      </div>
+    </div>`;
+  const done = r => { toast(r.message); drawWorlds(); drawRules(); };
+  el().querySelectorAll('[data-w]').forEach(b => b.onclick = run(async () => {
+    const name = b.dataset.n, a = b.dataset.w;
+    if (a === 'delete' && !(await ask(`¿Borrar el mundo «${name}» para siempre? No se puede deshacer (salvo que tengas una copia de seguridad).`, { ok: 'Borrar', danger: true }))) return;
+    done(await api('POST', `/servers/${s.id}/worlds`, { action: a, name }));
+  }));
+  $('#wNew').onsubmit = run(async e => { e.preventDefault(); done(await api('POST', `/servers/${s.id}/worlds`, { action: 'create', name: $('#wName').value, seed: $('#wSeed').value, kind: $('#wType').value })); });
+  $('#wUp').onclick = run(async () => {
+    const f = $('#wZip').files[0]; if (!f) throw new Error('Elige primero un archivo .zip con el mundo.');
+    const b = $('#wUp'); b.disabled = true; b.textContent = 'Subiendo…';
+    try { done(await api('POST', `/servers/${s.id}/worlds/upload?activate=true&name=${encodeURIComponent(f.name.replace(/\.zip$/i, ''))}`, undefined, f)); }
+    finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Subir y usar'; } }
+  });
+  const c = $('#wCopy'); if (c) c.onclick = run(async () => {
+    c.disabled = true; c.textContent = 'Copiando…';
+    try { done(await api('POST', `/servers/${s.id}/worlds`, { action: 'import_save', folder: $('#wSave').value, activate: true })); }
+    finally { if (c.isConnected) { c.disabled = false; c.textContent = 'Copiar y usar'; } }
+  });
+}
+async function drawRules() {
+  const s = st.cur, el = () => $('#wRules');
+  const g = await api('GET', `/servers/${s.id}/gamerules`).catch(e => ({ error: e.message }));
+  if (!el() || st.cur.id !== s.id) return;
+  if (g.error) { el().innerHTML = `<h2>Reglas del juego</h2><p class="bad-line">${esc(g.error)}</p>`; return; }
+  el().innerHTML = `<h2>Reglas del juego</h2>
+    <p class="muted small" style="margin:-4px 0 12px">${g.running ? 'Los cambios se aplican al momento, sin reiniciar.' : 'El servidor está apagado: lo que cambies se aplicará en cuanto lo enciendas. Enciéndelo para ver los valores actuales.'}</p>
+    ${g.running && !g.rules.length ? '<p class="muted small">El servidor no ha respondido. Espera a que termine de arrancar y vuelve a abrir esta pestaña.</p>' : ''}
+    <div class="rules">${g.rules.map(r => `<label class="rule"><span><b>${esc(r.label)}</b>${r.pending ? ' <span class="tag">al encender</span>' : ''}${r.help ? `<span class="muted small">${esc(r.help)}</span>` : ''}</span>
+      ${r.number ? `<input type="number" data-r="${r.key}" min="${r.min}" max="${r.max}" value="${r.value ?? ''}" placeholder="sin cambiar">`
+        : `<select data-r="${r.key}">${r.value == null ? '<option value="">Sin cambiar</option>' : ''}<option value="true" ${r.value === 'true' ? 'selected' : ''}>Sí</option><option value="false" ${r.value === 'false' ? 'selected' : ''}>No</option></select>`}
+    </label>`).join('')}</div>`;
+  el().querySelectorAll('[data-r]').forEach(i => i.onchange = run(async () => {
+    if (i.value === '') return;
+    const r = await api('POST', `/servers/${s.id}/gamerules`, { key: i.dataset.r, value: i.value });
+    toast(r.message);
+    if (!g.running) drawRules();
+  }));
+}
+let pregenTimer = null;
+async function drawPregen() {
+  const s = st.cur, el = () => $('#wPregen');
+  clearTimeout(pregenTimer);
+  const p = await api('GET', `/servers/${s.id}/pregen`).catch(() => null);
+  if (!p || !el() || st.cur.id !== s.id) return;
+  const pr = p.progress;
+  el().innerHTML = `<h2>Pregenerar el mapa</h2>
+    <p class="muted small" style="margin:-4px 0 12px">Genera de antemano el terreno alrededor del punto de inicio. Así, cuando tus amigos exploren, el servidor no tiene que crearlo en el momento y no hay lag. Usa el mod gratuito Chunky. Mientras genera, el servidor va más lento: mejor hacerlo cuando nadie juega.</p>
+    ${!p.installed ? `<button class="btn primary" id="pgInst">Instalar Chunky</button>`
+      : pr.running ? `<div class="pbar"><div style="width:${pr.percent}%"></div></div>
+          <p class="small"><b>${pr.percent.toFixed(1)} %</b> · ${pr.chunks.toLocaleString('es')} chunks${pr.eta ? ' · quedan ' + esc(pr.eta) : ''}${pr.rate ? ' · ' + pr.rate + ' por segundo' : ''}</p>
+          <button class="btn" id="pgCancel">Cancelar</button>`
+      : `${pr.done ? `<p class="ok-line">✓ Mapa pregenerado (radio de ${pr.radius} bloques).</p>` : ''}${pr.message ? `<p class="muted small">${esc(pr.message)}</p>` : ''}
+        <div class="row-actions"><select id="pgR">${[[500, 'Pequeño: 500 bloques'], [1000, 'Mediano: 1000 bloques'], [2000, 'Grande: 2000 bloques'], [5000, 'Enorme: 5000 bloques (tarda horas)']].map(([v, n]) => `<option value="${v}" ${v === 1000 ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <button class="btn primary" id="pgGo" ${p.running_server ? '' : 'disabled'}>Empezar</button>${p.running_server ? '' : '<span class="muted small">Enciende el servidor para empezar.</span>'}</div>`}`;
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = run(f); };
+  on('pgInst', async () => { $('#pgInst').disabled = true; $('#pgInst').textContent = 'Instalando…'; try { await api('POST', `/servers/${s.id}/pregen`, { action: 'install' }); toast(s.status === 'running' ? 'Chunky instalado. Reinicia el servidor para usarlo.' : 'Chunky instalado.'); } finally { drawPregen(); } });
+  on('pgGo', async () => { await api('POST', `/servers/${s.id}/pregen`, { action: 'start', radius: +$('#pgR').value }); drawPregen(); });
+  on('pgCancel', async () => { await api('POST', `/servers/${s.id}/pregen`, { action: 'cancel' }); drawPregen(); });
+  if (pr.running) pregenTimer = setTimeout(() => { if (el()) drawPregen(); }, 3000);
+}
+
+// ---------- estadísticas ----------
+function fmtHours(h) { return h < 1 ? Math.round(h * 60) + ' min' : h.toLocaleString('es', { maximumFractionDigits: 1 }) + ' h'; }
+// ---------- paquetes de datos y de recursos ----------
+async function tabPacks() {
+  const s = st.cur;
+  st.packKind = st.packKind || 'datapack';
+  $('#dBody').innerHTML = `
+    <div class="mods-grid">
+      <div class="card">
+        <h2>Buscar en Modrinth</h2>
+        <div class="seg" role="tablist" style="margin:0 0 10px">
+          <button class="seg-b" data-k="datapack" role="tab">Paquetes de datos</button>
+          <button class="seg-b" data-k="resourcepack" role="tab">Paquetes de recursos</button>
+        </div>
+        <p class="muted small" id="kHelp" style="margin:0 0 10px"></p>
+        <input type="text" id="kQ" placeholder="Busca por nombre…" autocomplete="off">
+        <div class="results" id="kRes"><p class="muted">Cargando…</p></div>
+        <div class="row-actions" style="justify-content:center;margin-top:12px"><button class="btn" id="kMore" hidden>Ver más resultados</button></div>
+      </div>
+      <div class="stack">
+        <div class="card files" id="dpCard"><h2>Paquetes de datos</h2><p class="muted">Cargando…</p></div>
+        <div class="drop" id="dpDrop">Arrastra aquí un paquete de datos <b>.zip</b> o haz clic para elegirlo<input type="file" id="dpFile" accept=".zip" multiple hidden></div>
+        <div class="card" id="rpCard"><h2>Paquete de recursos del servidor</h2><p class="muted">Cargando…</p></div>
+      </div>
+    </div>`;
+  const HELP = {
+    datapack: `Añaden recetas, estructuras, mobs o reglas nuevas al mundo, sin que tus amigos instalen nada. Solo salen los que funcionan en Minecraft ${esc(s.mc)}.`,
+    resourcepack: 'Texturas, sonidos o modelos. Tus amigos lo descargan solos al entrar al servidor. Solo puede haber uno.',
+  };
+  let offset = 0, reqId = 0;
+  const kind = () => st.packKind;
+  const hitHtml = h => `<div class="hit">
+      ${h.icon ? `<img src="${esc(h.icon)}" alt="" loading="lazy">` : '<span class="cube hit-icon"></span>'}
+      <div class="info">
+        <div class="name"><a href="https://modrinth.com/${kind()}/${esc(h.slug)}" target="_blank" rel="noopener">${esc(h.title)}</a></div>
+        <div class="meta">de ${esc(h.author)}, ${fmtCount(h.downloads)} descargas</div>
+        <p>${esc(h.description)}</p>
+        ${h.worldgen && kind() === 'datapack' ? '<span class="note">Cambia el terreno: solo se nota en zonas que todavía nadie ha explorado</span>' : ''}
+      </div>
+      ${h.installed ? `<span class="have">${kind() === 'datapack' ? 'Instalado' : 'En uso'}</span>` : `<button class="btn primary" data-p="${esc(h.id)}" data-t="${esc(h.title)}">${kind() === 'datapack' ? 'Instalar' : 'Usar'}</button>`}
+    </div>`;
+  const search = async append => {
+    const my = ++reqId; const q = $('#kQ')?.value || '';
+    if (!append) offset = 0;
+    let r;
+    try { r = await api('GET', `/servers/${s.id}/packs/search?kind=${kind()}&q=${encodeURIComponent(q)}&offset=${offset}`); }
+    catch (e) { if (my === reqId && $('#kRes')) $('#kRes').innerHTML = `<p class="muted">No se pudo buscar en Modrinth: ${esc(e.message)}</p>`; return; }
+    const el = $('#kRes'); if (!el || my !== reqId) return;
+    const html = r.hits.map(hitHtml).join('');
+    if (append) el.insertAdjacentHTML('beforeend', html);
+    else el.innerHTML = html || `<p class="muted">No hay nada con ese nombre para Minecraft ${esc(s.mc)}.</p>`;
+    offset += r.hits.length;
+    $('#kMore').hidden = offset >= r.total || !r.hits.length;
+    el.querySelectorAll('[data-p]:not([data-ready])').forEach(b => {
+      b.dataset.ready = '1';
+      b.onclick = run(async () => {
+        const label = b.textContent; b.disabled = true; b.textContent = kind() === 'datapack' ? 'Instalando…' : 'Poniendo…';
+        try {
+          if (kind() === 'datapack') {
+            const r2 = await api('POST', `/servers/${s.id}/datapacks`, { action: 'install', project: b.dataset.p });
+            toast(r2.message); drawDatapacks(r2.packs, null, r2.disabled);
+          } else {
+            const cur = rpState();
+            const r2 = await api('POST', `/servers/${s.id}/resourcepack`, { action: 'modrinth', project: b.dataset.p, required: cur.required, prompt: cur.prompt });
+            toast(r2.message); drawRp(r2.pack); search(false); return;
+          }
+          b.outerHTML = '<span class="have">Instalado</span>';
+        } catch (e) { b.disabled = false; b.textContent = label; throw e; }
+      });
+    });
+  };
+  const setKind = k => {
+    st.packKind = k;
+    document.querySelectorAll('.seg-b').forEach(b => { b.classList.toggle('sel', b.dataset.k === k); b.setAttribute('aria-selected', b.dataset.k === k); });
+    $('#kHelp').textContent = HELP[k];
+    search(false);
+  };
+  document.querySelectorAll('.seg-b').forEach(b => b.onclick = () => setKind(b.dataset.k));
+  let t; $('#kQ').oninput = () => { clearTimeout(t); t = setTimeout(() => search(false), 350); };
+  $('#kMore').onclick = () => search(true);
+
+  // paquetes de datos instalados
+  let dpWorld = '';
+  let dpOff = [];
+  const drawDatapacks = (packs, world, disabled) => {
+    const el = $('#dpCard'); if (!el) return;
+    if (world) dpWorld = world; else world = dpWorld;
+    if (disabled) dpOff = disabled; else disabled = dpOff;
+    const running = st.cur.status === 'running';
+    el.innerHTML = `<div class="top" style="margin:0 0 6px"><div class="title"><h2 style="margin:0">Paquetes de datos</h2></div>
+        ${running && packs.length ? '<button class="btn" id="dpReload">Aplicar ahora</button>' : ''}</div>
+      <p class="muted small" style="margin:0 0 10px">Del mundo ${world ? `«${esc(world)}»` : 'activo'}. Se cargan al encender el servidor${running ? ', o al pulsar «Aplicar ahora» (/reload)' : ''}.</p>
+      ${packs.length ? packs.map(p => `<div class="row pack-row"><b title="${esc(p.name)}">${esc(p.title)}<span class="muted small dp-desc"><span class="dp-size">${fmtSize(p.size)}</span>${esc(p.description || '')}</span></b><button class="btn small-btn" data-off="${esc(p.name)}">Desactivar</button><button class="btn danger small-btn" data-rm="${esc(p.name)}">Quitar</button></div>`).join('')
+        : `<p class="muted">${disabled.length ? 'No hay ningún paquete activo.' : 'Este mundo no tiene paquetes de datos. Busca uno a la izquierda o arrastra un .zip aquí abajo.'}</p>`}
+      ${disabled.length ? `<h3 class="dp-off-h">Desactivados</h3><p class="muted small" style="margin:0 0 6px">Guardados en datapacks-desactivados: el mundo no los carga, pero no se han borrado.</p>
+        ${disabled.map(p => `<div class="row dp-off"><b title="${esc(p.name)}">${esc(p.title)}</b><button class="btn small-btn" data-on="${esc(p.name)}">Activar</button></div>`).join('')}` : ''}`;
+    const toggle = (name, enable) => run(async () => {
+      const r = await api('POST', `/servers/${s.id}/datapacks`, { action: enable ? 'enable' : 'disable', name });
+      toast(r.message); drawDatapacks(r.packs, world, r.disabled);
+    });
+    el.querySelectorAll('[data-off]').forEach(b => b.onclick = toggle(b.dataset.off, false));
+    el.querySelectorAll('[data-on]').forEach(b => b.onclick = toggle(b.dataset.on, true));
+    const rl = $('#dpReload'); if (rl) rl.onclick = run(async () => toast((await api('POST', `/servers/${s.id}/datapacks`, { action: 'reload' })).message));
+    el.querySelectorAll('[data-rm]').forEach(b => b.onclick = run(async () => {
+      if (!(await ask(`¿Quitar ${b.dataset.rm} del mundo? Lo que ya haya generado (estructuras, objetos) se queda.`, { ok: 'Quitar', danger: true }))) return;
+      const r = await api('POST', `/servers/${s.id}/datapacks`, { action: 'remove', name: b.dataset.rm });
+      toast(r.message); drawDatapacks(r.packs, world, r.disabled); if (kind() === 'datapack') search(false);
+    }));
+  };
+  api('GET', `/servers/${s.id}/datapacks`).then(r => drawDatapacks(r.packs, r.world, r.disabled)).catch(e => toast(e.message, true));
+  const upload = run(async files => {
+    let last;
+    for (const f of files) { toast('Subiendo ' + f.name + '…'); last = await api('POST', `/servers/${s.id}/datapacks/upload?name=${encodeURIComponent(f.name)}`, undefined, f); }
+    if (last) { toast(files.length + ' paquete(s) añadidos.'); drawDatapacks(last.packs, null, last.disabled); }
+  });
+  const drop = $('#dpDrop');
+  drop.onclick = () => $('#dpFile').click();
+  $('#dpFile').onchange = e => upload([...e.target.files]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); upload([...e.dataTransfer.files]); };
+
+  // paquete de recursos
+  const rpState = () => ({ required: !!$('#rpReq')?.checked, prompt: $('#rpPrompt')?.value || '' });
+  const drawRp = p => {
+    const el = $('#rpCard'); if (!el) return;
+    const has = !!p.url;
+    el.innerHTML = `<h2>Paquete de recursos del servidor</h2>
+      ${has ? `<div class="rp-now"><span class="cube hit-icon" aria-hidden="true"></span><div><b>${esc(p.title || (p.url.includes('cdn.modrinth.com') ? 'Paquete de Modrinth' : 'Paquete propio'))}</b><div class="muted small rp-url" title="${esc(p.url)}">${esc(p.url)}</div></div></div>`
+        : '<p class="muted small" style="margin:-4px 0 10px">Ninguno. Elige uno de Modrinth a la izquierda o pega un enlace de descarga directa.</p>'}
+      <label class="check" style="margin:6px 0"><input type="checkbox" id="rpReq" ${p.required ? 'checked' : ''}> Obligatorio: quien lo rechace no puede entrar</label>
+      <label class="f" style="margin:8px 0"><span>Mensaje al pedirlo (opcional)</span><input type="text" id="rpPrompt" maxlength="200" value="${esc(p.prompt || '')}" placeholder="Por ejemplo: Este servidor usa texturas propias"></label>
+      ${has ? '<div class="row-actions" style="margin:8px 0 14px"><button class="btn" id="rpSave">Guardar opciones</button><button class="btn danger" id="rpClear">Quitar paquete</button></div>' : ''}
+      <label class="f" style="margin-top:10px"><span>Usar mi propio paquete (enlace)</span>
+        <div class="rp-link"><input type="url" id="rpUrl" placeholder="https://…/mi-pack.zip" autocomplete="off"><button class="btn primary" id="rpLink">Comprobar y usar</button></div></label>
+      <p class="muted small" style="margin:6px 0 0">Tiene que ser un enlace de descarga directa (Dropbox, GitHub, Google Drive o MediaFire valen). JKHostMC lo descarga una vez para comprobarlo y calcular su huella; un archivo de tu PC no sirve, porque tus amigos no pueden descargarlo de ahí.</p>`;
+    const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = run(f); };
+    on('rpSave', async () => { const r = await api('POST', `/servers/${s.id}/resourcepack`, { action: 'options', ...rpState() }); toast(r.message); drawRp(r.pack); });
+    on('rpClear', async () => {
+      if (!(await ask('¿Quitar el paquete de recursos del servidor? Tus amigos dejarán de recibirlo.', { ok: 'Quitar', danger: true }))) return;
+      const r = await api('POST', `/servers/${s.id}/resourcepack`, { action: 'clear' }); toast(r.message); drawRp(r.pack); if (kind() === 'resourcepack') search(false);
+    });
+    on('rpLink', async () => {
+      const url = $('#rpUrl').value.trim(); if (!url) return toast('Pega primero el enlace.', true);
+      const b = $('#rpLink'); b.disabled = true; b.textContent = 'Comprobando…';
+      try { const r = await api('POST', `/servers/${s.id}/resourcepack`, { action: 'link', url, ...rpState() }); toast(r.message); drawRp(r.pack); }
+      finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Comprobar y usar'; } }
+    });
+  };
+  api('GET', `/servers/${s.id}/resourcepack`).then(drawRp).catch(e => toast(e.message, true));
+  setKind(st.packKind);
+}
+
+// ---------- historial del chat ----------
+async function tabChat() {
+  const s = st.cur;
+  st.chatF = st.chatF || { q: '', player: '', day: '', kind: '' };
+  const f = st.chatF;
+  $('#dBody').innerHTML = `<div class="card" id="hSum" style="margin-bottom:18px" hidden></div>
+    <div class="card">
+      <div class="chat-tools">
+        <input type="text" id="hQ" placeholder="Buscar en el chat…" autocomplete="off" value="${esc(f.q)}">
+        <select id="hPlayer" aria-label="Jugador"><option value="">Todos los jugadores</option></select>
+        <select id="hDay" aria-label="Día"><option value="">Todos los días</option></select>
+        <select id="hKind" aria-label="Qué mostrar">
+          <option value="">Todo</option><option value="chat">Solo chat</option><option value="sessions">Entradas y salidas</option><option value="events">Muertes y logros</option>
+        </select>
+      </div>
+      <div class="row-actions" style="margin:10px 0;justify-content:space-between"><p class="muted small" id="hInfo" style="margin:0"></p><button class="btn" id="hSave" hidden>Guardar como .txt</button></div>
+      <div class="chat-log" id="hLog"><p class="muted">Cargando…</p></div>
+    </div>`;
+  const fmtDay = d => {
+    const [y, m, dd] = d.split('-').map(Number); const dt = new Date(y, m - 1, dd);
+    const today = new Date(); const yest = new Date(); yest.setDate(today.getDate() - 1);
+    if (dt.toDateString() === today.toDateString()) return 'Hoy';
+    if (dt.toDateString() === yest.toDateString()) return 'Ayer';
+    return dt.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: today.getFullYear() === y ? undefined : 'numeric' });
+  };
+  let filled = false, reqId = 0, last = [], sum = null;
+  const drawSum = () => {
+    const el = $('#hSum'); if (!el || !sum) return;
+    const list = f.player ? sum.players.filter(p => p.player.toLowerCase() === f.player.toLowerCase()) : sum.players;
+    el.hidden = !sum.players.length;
+    if (!sum.players.length) return;
+    const lastSeen = l => { if (!l) return '—'; const [d, t] = l.split(' '); return `${fmtDay(d)}, ${t.slice(0, 5)}`; };
+    const row = p => `<tr>
+        <th scope="row"><button class="chat-who" data-sum="${esc(p.player)}">${esc(p.player)}</button></th>
+        <td>${p.week.mins ? fmtMins(p.week.mins) : '—'}<span class="muted small"> · ${p.days_week} ${p.days_week === 1 ? 'día' : 'días'}</span></td>
+        <td>${p.week.sessions}</td><td>${p.week.messages}</td><td>${p.week.deaths}</td><td>${p.week.advancements}</td>
+        <td class="muted">${fmtMins(p.total.mins)}</td><td class="muted">${esc(lastSeen(p.last))}</td></tr>`;
+    el.innerHTML = `<div class="top" style="margin:0 0 8px"><div class="title"><h2 style="margin:0">${f.player ? `Resumen de ${esc(f.player)}` : 'Quién ha jugado esta semana'}</h2></div>
+        ${f.player ? '<button class="btn" id="hAll">Ver a todos</button>' : ''}</div>
+      <p class="muted small" style="margin:0 0 8px">Últimos 7 días, según los registros del servidor. «En total» cuenta desde el registro más antiguo que se conserva.</p>
+      <div class="tbl-wrap"><table class="tbl sum-tbl">
+        <thead><tr><th scope="col">Jugador</th><th scope="col">Jugado</th><th scope="col">Sesiones</th><th scope="col">Mensajes</th><th scope="col">Muertes</th><th scope="col">Logros</th><th scope="col">En total</th><th scope="col">Última vez</th></tr></thead>
+        <tbody>${list.slice(0, f.player ? 1 : 12).map(row).join('') || '<tr><td colspan="8" class="muted">Sin datos de este jugador.</td></tr>'}</tbody>
+      </table></div>`;
+    el.querySelectorAll('[data-sum]').forEach(b => b.onclick = () => { f.player = b.dataset.sum; $('#hPlayer').value = f.player; drawSum(); load(); });
+    const all = $('#hAll'); if (all) all.onclick = () => { f.player = ''; $('#hPlayer').value = ''; drawSum(); load(); };
+  };
+  api('GET', `/servers/${s.id}/history/summary`).then(r => { sum = r; drawSum(); }).catch(() => {});
+  const fmtMins = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+  const lineText = e => e.kind === 'join' ? `${e.player} entró` : e.kind === 'leave' ? `${e.player} salió${e.mins != null ? ` (estuvo ${fmtMins(e.mins)})` : ''}`
+    : e.kind === 'death' ? `${e.player} murió (${e.text})` : e.kind === 'advancement' ? `${e.player} consiguió el logro [${e.text}]`
+    : e.kind === 'me' ? `* ${e.player} ${e.text}` : e.kind === 'say' ? `[Servidor] ${e.text}` : `<${e.player}> ${e.text}`;
+  $('#hSave').onclick = () => {
+    const txt = [...last].reverse().map(e => `${e.day} ${e.time}  ${lineText(e)}`).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/plain;charset=utf-8' }));
+    a.download = `chat-${s.id}${f.day ? '-' + f.day : ''}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Chat guardado en tu carpeta de descargas.');
+  };
+  const load = async () => {
+    const my = ++reqId;
+    const r = await api('GET', `/servers/${s.id}/history?q=${encodeURIComponent(f.q)}&player=${encodeURIComponent(f.player)}&day=${encodeURIComponent(f.day)}&kind=${f.kind}`).catch(e => (toast(e.message, true), null));
+    if (!r || my !== reqId || !$('#hLog')) return;
+    if (!filled) {
+      filled = true;
+      $('#hPlayer').insertAdjacentHTML('beforeend', r.players.map(p => `<option ${p === f.player ? 'selected' : ''}>${esc(p)}</option>`).join(''));
+      $('#hDay').insertAdjacentHTML('beforeend', r.days.map(d => `<option value="${d}" ${d === f.day ? 'selected' : ''}>${esc(fmtDay(d))}</option>`).join(''));
+      $('#hKind').value = f.kind;
+    }
+    const filtered = f.q || f.player || f.day || f.kind;
+    $('#hInfo').textContent = r.total ? `${r.total} ${r.total === 1 ? 'línea' : 'líneas'}${r.total > r.events.length ? `; se muestran las ${r.events.length} más recientes` : ''}. Lo más nuevo, arriba.` : '';
+    $('#hSave').hidden = !r.events.length;
+    if (!r.events.length) {
+      $('#hLog').innerHTML = `<p class="muted">${filtered ? 'No hay nada que coincida.' : 'Todavía no hay chat guardado. Aparecerá aquí lo que se escriba en el juego y quién entra y sale.'}</p>`;
+      return;
+    }
+    let html = '', lastDay = '';
+    for (const e of r.events) {
+      if (e.day !== lastDay) { html += `<h3 class="chat-day">${esc(fmtDay(e.day))}</h3>`; lastDay = e.day; }
+      const who = `<button class="chat-who" data-pl="${esc(e.player)}" title="Ver solo a ${esc(e.player)}">${esc(e.player)}</button>`;
+      const body = e.kind === 'join' ? `<span class="chat-in">${who} entró</span>`
+        : e.kind === 'leave' ? `<span class="chat-out">${who} salió${e.mins != null ? ` <span class="muted small">(estuvo ${fmtMins(e.mins)})</span>` : ''}</span>`
+        : e.kind === 'death' ? `<span class="ev-death">${who} murió <span class="muted small">(${esc(e.text)})</span></span>`
+        : e.kind === 'advancement' ? `<span class="ev-adv">${who} consiguió el logro <b>[${esc(e.text)}]</b></span>`
+        : e.kind === 'me' ? `<i>${who} ${esc(e.text)}</i>`
+        : e.kind === 'say' ? `<b class="chat-srv">Servidor</b> ${esc(e.text)}`
+        : `${who} ${esc(e.text)}`;
+      html += `<div class="chat-line chat-${e.kind}"><span class="when">${e.time.slice(0, 5)}</span><span>${body}</span></div>`;
+    }
+    $('#hLog').innerHTML = html;
+    last = r.events;
+    $('#hLog').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { f.player = b.dataset.pl; $('#hPlayer').value = f.player; drawSum(); load(); });
+  };
+  let t; $('#hQ').oninput = e => { f.q = e.target.value; clearTimeout(t); t = setTimeout(load, 300); };
+  $('#hPlayer').onchange = e => { f.player = e.target.value; drawSum(); load(); };
+  $('#hDay').onchange = e => { f.day = e.target.value; load(); };
+  $('#hKind').onchange = e => { f.kind = e.target.value; load(); };
+  load();
+}
+
+async function tabStats() {
+  const s = st.cur;
+  $('#dBody').innerHTML = '<p class="muted">Cargando…</p>';
+  const r = await api('GET', `/servers/${s.id}/stats`).catch(e => (toast(e.message, true), null));
+  if (!r || st.tab !== 'stats' || st.cur.id !== s.id) return;
+  const n = x => Math.round(x).toLocaleString('es');
+  const total = r.players.reduce((a, p) => a + p.hours, 0);
+  $('#dBody').innerHTML = `<div class="card">
+    <div class="top" style="margin:0 0 10px"><div class="title"><h2 style="margin:0">Estadísticas del mundo «${esc(r.world)}»</h2>
+      <div class="muted small">${r.players.length ? `${r.players.length} ${r.players.length === 1 ? 'jugador' : 'jugadores'} · ${fmtHours(total)} jugadas en total` : ''}</div></div>
+      <button class="btn" id="stRe">Actualizar</button></div>
+    ${!r.players.length ? '<p class="muted">Todavía no ha jugado nadie en este mundo.</p>' : `<div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th>Jugador</th><th class="num">Tiempo jugado</th><th>Última vez</th><th class="num">Muertes</th><th class="num">Criaturas</th><th class="num">Recorrido</th><th class="num">Bloques picados</th></tr></thead>
+      <tbody>${r.players.map(p => `<tr>
+        <td><span class="head">${esc((p.name || '?')[0].toUpperCase())}</span><b>${esc(p.name || p.uuid.slice(0, 8))}</b>${p.online ? ' <span class="tag on">Conectado</span>' : ''}</td>
+        <td class="num">${fmtHours(p.hours)}</td><td>${p.online ? 'Ahora' : ago(p.last_seen)}</td>
+        <td class="num">${n(p.deaths)}</td><td class="num">${n(p.mob_kills)}</td><td class="num">${p.km.toLocaleString('es')} km</td><td class="num">${n(p.mined)}</td></tr>`).join('')}</tbody></table></div>`}
+    <p class="muted small" style="margin-top:12px">Minecraft guarda las estadísticas cada pocos minutos y al salir cada jugador.</p>
+  </div>`;
+  $('#stRe').onclick = () => tabStats();
+}
+
+// ---------- jugadores ----------
+const LEVEL = { 1: 'Nivel 1', 2: 'Nivel 2', 3: 'Nivel 3', 4: 'Todos los permisos' };
+async function tabPlayers(data) {
+  const s = st.cur;
+  // Lo escrito en los campos se conserva al refrescar.
+  const keep = {}; document.querySelectorAll('#dBody input[data-keep]').forEach(i => keep[i.id] = i.value);
+  const p = data || await api('GET', `/servers/${s.id}/players`).catch(e => (toast(e.message, true), null));
+  if (!p || st.tab !== 'players' || st.cur.id !== s.id) return;
+  const lower = l => new Set(l.map(x => x.name.toLowerCase()));
+  const wl = lower(p.whitelist), ops = lower(p.ops), bans = lower(p.banned);
+  const head = n => `<span class="head">${esc(n[0].toUpperCase())}</span>`;
+  const empty = t => `<p class="muted small">${t}</p>`;
+  const addForm = (id, ph, btn, extra = '') => `
+    <form class="add-row" data-form="${id}"><input type="text" id="${id}" data-keep placeholder="${ph}" maxlength="16" autocomplete="off" spellcheck="false">${extra}<button class="btn primary">${btn}</button></form>`;
+  $('#dBody').innerHTML = `
+    <div class="players-grid">
+      <div class="stack">
+        <div class="card players">
+          <h2>Conectados ahora</h2>
+          ${!p.running ? empty('El servidor está apagado. Puedes preparar las listas igual: se aplican al encenderlo.')
+            : !p.online.length ? empty('Nadie conectado todavía.')
+            : p.online.map(n => `<div class="p">${head(n)}<b>${esc(n)}</b>
+                ${ops.has(n.toLowerCase()) ? '<span class="tag">OP</span>' : `<button class="btn" data-a="op" data-n="${esc(n)}">Hacer OP</button>`}
+                ${p.whitelist_on && !wl.has(n.toLowerCase()) ? `<button class="btn" data-a="whitelist_add" data-n="${esc(n)}">Invitar</button>` : ''}
+                <button class="btn" data-a="kick" data-n="${esc(n)}">Expulsar</button>
+                <button class="btn danger" data-a="ban" data-n="${esc(n)}">Banear</button></div>`).join('')}
+        </div>
+        <div class="card players">
+          <div class="top" style="margin:0 0 6px"><div class="title"><h2 style="margin:0">Lista blanca</h2></div>
+            <label class="check"><input type="checkbox" id="pWl" ${p.whitelist_on ? 'checked' : ''}> Activada</label></div>
+          <p class="muted small" style="margin:0 0 10px">${p.whitelist_on ? 'Solo pueden entrar las personas de esta lista.' : 'Está desactivada: puede entrar cualquiera que tenga tu dirección. Actívala para que solo entren tus amigos.'}</p>
+          ${addForm('pWlName', 'Nombre de Minecraft de tu amigo', 'Añadir')}
+          ${p.whitelist.length ? p.whitelist.map(e => `<div class="p">${head(e.name)}<b>${esc(e.name)}</b><button class="btn" data-a="whitelist_remove" data-n="${esc(e.name)}">Quitar</button></div>`).join('')
+            : empty('La lista está vacía.' + (p.whitelist_on ? ' Añade a tus amigos o nadie podrá entrar, ni siquiera tú.' : ''))}
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card players">
+          <h2>Operadores</h2>
+          <p class="muted small" style="margin:-4px 0 10px">Pueden usar comandos como /gamemode, /tp o /time dentro del juego. Dáselo solo a gente de confianza.</p>
+          ${addForm('pOpName', 'Nombre de Minecraft', 'Hacer OP')}
+          ${p.ops.length ? p.ops.map(e => `<div class="p">${head(e.name)}<b>${esc(e.name)}</b><span class="muted small">${LEVEL[e.level] || 'Nivel ' + e.level}</span><button class="btn" data-a="deop" data-n="${esc(e.name)}">Quitar OP</button></div>`).join('')
+            : empty('Nadie es operador todavía. Hazte OP a ti mismo para poder usar comandos.')}
+        </div>
+        <div class="card players">
+          <h2>Baneados</h2>
+          ${addForm('pBanName', 'Nombre de Minecraft', 'Banear', '<input type="text" id="pBanReason" data-keep placeholder="Motivo (opcional)" maxlength="120">')}
+          ${p.banned.length ? p.banned.map(e => `<div class="p">${head(e.name)}<div class="who"><b>${esc(e.name)}</b>${e.reason ? `<span class="muted small">${esc(e.reason)}</span>` : ''}</div><button class="btn" data-a="pardon" data-n="${esc(e.name)}">Desbanear</button></div>`).join('')
+            : empty('No hay nadie baneado.')}
+          ${p.banned_ips.length ? `<h3 style="margin-top:14px">IPs baneadas</h3>` + p.banned_ips.map(e => `<div class="p"><b>${esc(e.ip)}</b><span class="muted small">${esc(e.reason)}</span><button class="btn" data-a="pardon_ip" data-n="${esc(e.ip)}">Desbanear</button></div>`).join('') : ''}
+        </div>
+        ${!p.online_mode ? '<p class="muted small">El modo online está desactivado (Ajustes): cualquiera puede entrar con el nombre que quiera, así que la lista blanca protege poco.</p>' : ''}
+      </div>
+    </div>`;
+  Object.entries(keep).forEach(([id, v]) => { const i = document.getElementById(id); if (i) i.value = v; });
+
+  const act = async (action, name, reason = '') => {
+    const r = await api('POST', `/servers/${s.id}/players`, { action, name, reason });
+    if (r.message) toast(r.message);
+    tabPlayers(r);
+    return r;
+  };
+  const CONFIRM = { ban: n => `¿Banear a ${n}? No podrá volver a entrar hasta que lo desbanees.`, kick: n => `¿Expulsar a ${n}? Podrá volver a entrar.`, deop: n => `¿Quitarle los permisos de operador a ${n}?` };
+  document.querySelectorAll('#dBody [data-a]').forEach(b => b.onclick = run(async () => {
+    const { a, n } = b.dataset;
+    if (CONFIRM[a] && !(await ask(CONFIRM[a](n), { ok: b.textContent.trim(), danger: a !== 'deop' }))) return;
+    b.disabled = true;
+    try { await act(a, n); } finally { b.disabled = false; }
+  }));
+  const form = (id, action, reasonId) => {
+    const f = document.querySelector(`[data-form="${id}"]`);
+    f.onsubmit = run(async e => {
+      e.preventDefault();
+      const name = $('#' + id).value.trim(); if (!name) return;
+      if (action === 'ban' && !(await ask(CONFIRM.ban(name), { ok: 'Banear', danger: true }))) return;
+      f.querySelector('button').disabled = true;
+      try {
+        await act(action, name, reasonId ? $('#' + reasonId).value : '');
+        $('#' + id).value = ''; if (reasonId) $('#' + reasonId).value = '';
+      } finally { const btn = document.querySelector(`[data-form="${id}"] button`); if (btn) btn.disabled = false; }
+    });
+  };
+  form('pWlName', 'whitelist_add'); form('pOpName', 'op'); form('pBanName', 'ban', 'pBanReason');
+  $('#pWl').onchange = run(async e => {
+    const on = e.target.checked;
+    if (on && !p.whitelist.length && !(await ask('La lista blanca está vacía: si la activas, nadie podrá entrar hasta que añadas a alguien. ¿Activarla igualmente?', { ok: 'Activar' }))) { e.target.checked = false; return; }
+    await act(on ? 'whitelist_on' : 'whitelist_off', '');
+  });
+}
+
+// ---------- registros ----------
+const LOGKIND = { cubohost: 'JKHostMC', minecraft: 'Minecraft', debug: 'Depuración', crash: 'Informe de cierre' };
+function logTitle(f) {
+  const n = f.name.split('/').pop();
+  if (n === 'cubohost.log') return 'Mensajes de JKHostMC';
+  if (n === 'cubohost-anterior.log') return 'Mensajes de JKHostMC (anteriores)';
+  if (n === 'latest.log') return 'Sesión actual o última';
+  if (n === 'debug.log') return 'Depuración (última)';
+  const m = n.match(/(\d{4})-(\d{2})-(\d{2})(?:[-_](\d+))?/);
+  if (m) return `${+m[3]} de ${new Date(+m[1], m[2] - 1, 1).toLocaleDateString('es', { month: 'long' })}${m[4] && !f.name.startsWith('crash') ? ', sesión ' + m[4] : ''}`;
+  return n;
+}
+function logClass(l) {
+  if (/\/(ERROR|FATAL)\]|Exception|✖|^\[AVISO\]|\] \[AVISO\]/.test(l)) return 'l-bad';
+  if (/\/WARN\]|⚠|No se pudo/.test(l)) return 'l-warn';
+  if (l.includes('[JKHostMC]')) return 'l-cubo';
+  return '';
+}
+async function tabLogs() {
+  const s = st.cur;
+  const r = await api('GET', `/servers/${s.id}/logs`).catch(e => (toast(e.message, true), { files: [], alerts: [] }));
+  if (st.tab !== 'logs' || st.cur.id !== s.id) return;
+  if (!st.logSel || !r.files.find(f => f.name === st.logSel)) st.logSel = (r.files.find(f => f.name === 'logs/latest.log') || r.files[0])?.name;
+  const unseen = r.alerts.filter(a => !a.seen).length;
+  $('#dBody').innerHTML = `
+    <div id="lDiag"></div>
+    ${r.alerts.length ? `<div class="card alerts" style="margin-bottom:18px">
+      <div class="top" style="margin:0 0 8px"><div class="title"><h2 style="margin:0">Problemas${unseen ? ` sin revisar (${unseen})` : ''}</h2></div>
+        <div class="row-actions">${unseen ? '<button class="btn" id="lSeen">Marcar como revisados</button>' : ''}<button class="btn" id="lClear">Borrar lista</button></div></div>
+      ${r.alerts.slice(0, 8).map(a => `<div class="alert ${a.seen ? 'seen' : ''}"><span class="when">${esc(a.time.slice(0, 16).replace('T', ' '))}</span><span>${esc(a.msg)}</span></div>`).join('')}
+    </div>` : ''}
+    <div class="logs-grid">
+      <div class="card log-files">
+        <div class="top" style="margin:0 0 8px"><div class="title"><h2 style="margin:0">Archivos</h2></div><button class="btn" id="lOpen">Abrir carpeta</button></div>
+        ${r.files.length ? r.files.map(f => `<button class="log-file ${f.name === st.logSel ? 'sel' : ''}" data-f="${esc(f.name)}">
+            <b>${esc(logTitle(f))}</b><span class="muted small">${LOGKIND[f.kind]}, ${fmtSize(f.size)}</span></button>`).join('')
+          : '<p class="muted small">Todavía no hay registros. Aparecerán cuando el servidor se inicie por primera vez.</p>'}
+      </div>
+      <div class="card">
+        <div class="log-tools">
+          <input type="text" id="lQ" placeholder="Buscar en este registro…" autocomplete="off" value="${esc(st.logQ || '')}">
+          <label class="check"><input type="checkbox" id="lProb" ${st.logProb ? 'checked' : ''}> Solo avisos y errores</label>
+        </div>
+        <div class="row-actions" style="margin:8px 0;justify-content:space-between"><p class="muted small" id="lInfo" style="margin:0"></p><button class="btn" id="lAnalyze" hidden>Analizar este informe</button></div>
+        <pre class="log-view" id="lView"></pre>
+      </div>
+    </div>`;
+  const view = async () => {
+    if (!st.logSel) { $('#lView').textContent = ''; $('#lInfo').textContent = ''; return; }
+    const sel = st.logSel;
+    const d = await api('GET', `/servers/${s.id}/logs/file?name=${encodeURIComponent(sel)}&q=${encodeURIComponent(st.logQ || '')}&problems=${!!st.logProb}`).catch(e => (toast(e.message, true), null));
+    if (!d || st.logSel !== sel || !$('#lView')) return;
+    const v = $('#lView');
+    v.innerHTML = d.lines.length ? d.lines.map(l => `<span class="${logClass(l)}">${esc(l)}</span>`).join('\n')
+      : `<span class="muted">${st.logQ || st.logProb ? 'No hay líneas que coincidan.' : 'Este registro está vacío.'}</span>`;
+    const an = $('#lAnalyze'); if (an) an.hidden = !sel.startsWith('crash-reports/');
+    $('#lInfo').textContent = (st.logQ || st.logProb ? `${d.total} línea(s) encontradas` : `${d.total} línea(s)`) + (d.truncated ? `; se muestran las últimas ${d.lines.length}.` : '.');
+    v.scrollTop = v.scrollHeight;
+  };
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+    st.logSel = b.dataset.f;
+    document.querySelectorAll('.log-file').forEach(x => x.classList.toggle('sel', x === b));
+    view();
+  });
+  let t; $('#lQ').oninput = e => { st.logQ = e.target.value; clearTimeout(t); t = setTimeout(view, 300); };
+  $('#lProb').onchange = e => { st.logProb = e.target.checked; view(); };
+  $('#lOpen').onclick = run(() => api('POST', `/servers/${s.id}/open?folder=root`));
+  $('#lAnalyze').onclick = run(async () => {
+    const d = await api('POST', `/servers/${s.id}/diagnosis`, { report: st.logSel });
+    drawDiag(d); $('#lDiag').scrollIntoView({ behavior: 'smooth' });
+  });
+  api('GET', `/servers/${s.id}/diagnosis`).then(drawDiag).catch(() => {});
+  const seen = $('#lSeen'); if (seen) seen.onclick = run(async () => { await api('POST', `/servers/${s.id}/alerts`, {}); });
+  const clr = $('#lClear'); if (clr) clr.onclick = run(async () => {
+    if (!(await ask('¿Borrar la lista de problemas? Los registros no se tocan.', { ok: 'Borrar lista' }))) return;
+    await api('POST', `/servers/${s.id}/alerts`, { clear: true }); tabLogs();
+  });
+  view();
+}
+
+// ---------- diagnóstico de caídas ----------
+const DIAG_ICON = { java: '☕', memory: '▤', port: '⇄', deps: '⧉', client_only: '▣', duplicate: '⧉', mixin: '✕', world: '▦', error: '✕' };
+function drawDiag(r) {
+  const el = $('#lDiag'); if (!el) return;
+  const d = r && r.last, s = st.cur;
+  if (!d) { el.innerHTML = ''; return; }
+  const stopped = s.status === 'stopped';
+  el.innerHTML = `<div class="card diag">
+    <div class="diag-head"><span class="diag-ico" aria-hidden="true">${DIAG_ICON[d.kind] || '✕'}</span>
+      <div><div class="muted small">Última caída · ${fmtDate(d.time)}${d.report ? ' · ' + esc(d.report) : ''}</div><h2>${esc(d.title)}</h2>
+      ${d.mod_name ? `<p>Mod señalado: <b>${esc(d.mod_name)}</b>${d.mod_file ? ` <span class="muted small">(${esc(d.mod_file)})</span>` : ''}</p>` : ''}
+      ${d.detail ? `<p class="muted small">${esc(d.detail)}</p>` : ''}</div></div>
+    <h3>Qué hacer</h3><ul class="diag-advice">${d.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+    <div class="row-actions">
+      ${d.mod_file && s.loader !== 'vanilla' ? `<button class="btn primary" id="dgOff" ${stopped ? '' : 'disabled title="Detén el servidor primero"'}>Desactivar «${esc(d.mod_name)}»</button>` : ''}
+      ${d.missing ? `<button class="btn ${d.mod_file ? '' : 'primary'}" id="dgFind">Buscar «${esc(d.missing)}» en Mods</button>` : ''}
+      ${d.kind === 'memory' ? '<button class="btn primary" id="dgRam">Ir a Ajustes (RAM)</button>' : ''}
+      ${d.kind === 'world' ? '<button class="btn primary" id="dgBack">Ir a Copias</button>' : ''}
+      <button class="btn" id="dgHide">Ya está arreglado</button>
+    </div>
+    ${!stopped && d.mod_file ? '<p class="muted small">Detén el servidor para poder desactivar el mod.</p>' : ''}
+    ${d.evidence.length ? `<details style="margin-top:10px"><summary>Líneas del informe en las que se basa</summary><pre class="log-view" style="height:auto;max-height:200px;min-height:0">${d.evidence.map(esc).join('\n')}</pre></details>` : ''}
+    ${r.disabled && r.disabled.length ? `<p class="muted small" style="margin-top:10px">Mods desactivados: ${r.disabled.map(esc).join(', ')}. Puedes reactivarlos en la pestaña Mods.</p>` : ''}
+  </div>`;
+  const on = (id, f) => { const b = $('#' + id); if (b) b.onclick = run(f); };
+  on('dgOff', async () => {
+    if (!(await ask(`Se apartará ${d.mod_file} a la carpeta mods-desactivados (no se borra; puedes reactivarlo en la pestaña Mods). ¿Seguir?`, { ok: 'Desactivar' }))) return;
+    const r2 = await api('POST', `/servers/${s.id}/mods/toggle`, { file: d.mod_file, enable: false });
+    await api('POST', `/servers/${s.id}/diagnosis/dismiss`);
+    toast(`«${d.mod_name}» desactivado. Prueba a encender el servidor.`); drawDiag({ last: null, disabled: r2.disabled });
+  });
+  on('dgFind', () => { st.modQuery = d.missing; st.tab = 'mods'; renderTabs(); renderTab(); });
+  on('dgRam', () => { st.tab = 'settings'; renderTabs(); renderTab(); });
+  on('dgBack', () => { st.tab = 'backups'; renderTabs(); renderTab(); });
+  on('dgHide', async () => { await api('POST', `/servers/${s.id}/diagnosis/dismiss`); drawDiag(null); });
+}
+
+// ---------- configuración de mods ----------
+async function drawConfigs() {
+  const s = st.cur, el = () => $('#mCfg');
+  const r = await api('GET', `/servers/${s.id}/configs`).catch(() => null);
+  if (!r || !el()) return;
+  const draw = q => {
+    const list = r.files.filter(f => !q || f.path.toLowerCase().includes(q.toLowerCase()));
+    $('#cfgList').innerHTML = list.slice(0, 200).map(f => `<button class="cfg-file" data-p="${esc(f.path)}"><span>${esc(f.path.replace(/^(config|defaultconfigs|plugins)\//, ''))}</span><span class="muted small">${fmtSize(f.size)}</span></button>`).join('')
+      || `<p class="muted small">${r.files.length ? 'Ningún archivo coincide.' : 'Todavía no hay archivos de configuración: los mods los crean la primera vez que se enciende el servidor.'}</p>`;
+    $('#cfgList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => openConfig(b.dataset.p));
+  };
+  el().innerHTML = `<h2>Configuración de los ${s.loader === 'paper' ? 'plugins' : 'mods'}</h2>
+    <p class="muted small" style="margin:-4px 0 10px">Cada vez que guardas, JKHostMC hace antes una copia del archivo, así que puedes volver atrás.</p>
+    ${r.files.length > 8 ? '<input type="text" id="cfgQ" placeholder="Buscar archivo…" autocomplete="off" style="margin-bottom:8px">' : ''}
+    <div class="cfg-list" id="cfgList"></div>`;
+  draw('');
+  const q = $('#cfgQ'); if (q) q.oninput = () => draw(q.value);
+}
+async function openConfig(path) {
+  const s = st.cur;
+  const d = await api('GET', `/servers/${s.id}/configs/file?path=${encodeURIComponent(path)}`).catch(e => (toast(e.message, true), null));
+  if (!d || st.tab !== 'mods') return;
+  let saved = d.content;
+  $('#dBody').innerHTML = `<div class="card">
+    <div class="top" style="margin:0 0 10px"><div class="title"><div class="muted small">Configuración</div><h2 style="margin:0;word-break:break-all">${esc(path)}</h2></div>
+      <div class="row-actions"><button class="btn" id="cfBack">Volver a Mods</button><button class="btn primary" id="cfSave">Guardar</button></div></div>
+    <div id="cfErr"></div>
+    <textarea class="cfg-edit" id="cfText" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row-actions" style="margin-top:10px;justify-content:space-between">
+      <span class="muted small" id="cfState">Sin cambios.</span>
+      <span class="row-actions" id="cfHist"></span>
+    </div>
+    <p class="muted small">Los mods leen su configuración al arrancar: ${s.status === 'stopped' ? 'los cambios se aplicarán al encender el servidor.' : 'reinicia el servidor para aplicar los cambios.'}</p>
+  </div>`;
+  const ta = $('#cfText'); ta.value = d.content;
+  const dirty = () => ta.value !== saved;
+  const upd = () => { $('#cfState').textContent = dirty() ? 'Cambios sin guardar.' : 'Sin cambios.'; };
+  ta.oninput = upd;
+  ta.onkeydown = e => {
+    if (e.key === 'Tab') { e.preventDefault(); const a = ta.selectionStart; ta.setRangeText('  ', a, ta.selectionEnd, 'end'); upd(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(false); }
+  };
+  const hist = list => {
+    $('#cfHist').innerHTML = list.length ? `<select id="cfVer">${list.map(b => `<option value="${esc(b.name)}">Versión del ${fmtDate(b.time)}</option>`).join('')}</select><button class="btn" id="cfRestore">Restaurar</button>` : '';
+    const rb = $('#cfRestore'); if (rb) rb.onclick = run(async () => {
+      if (!(await ask('¿Volver a esa versión del archivo? La actual se guarda como copia.', { ok: 'Restaurar' }))) return;
+      const r = await api('POST', `/servers/${s.id}/configs/restore`, { path, name: $('#cfVer').value });
+      ta.value = saved = r.content; upd(); hist(r.backups); toast('Versión restaurada.');
+    });
+  };
+  hist(d.backups);
+  const save = run(async force => {
+    $('#cfErr').innerHTML = '';
+    try {
+      const r = await api('PUT', `/servers/${s.id}/configs/file`, { path, content: ta.value, force: !!force });
+      saved = ta.value; upd(); hist(r.backups); toast(r.message);
+    } catch (e) {
+      if (/no válido/.test(e.message)) {
+        $('#cfErr').innerHTML = `<div class="banner bad" style="margin:0 0 10px"><div class="t">${esc(e.message)}. Si lo guardas así, el mod podría no arrancar o volver a sus valores por defecto.</div><button class="btn" id="cfForce">Guardar igualmente</button></div>`;
+        $('#cfForce').onclick = () => save(true);
+      } else throw e;
+    }
+  });
+  $('#cfSave').onclick = () => save(false);
+  $('#cfBack').onclick = run(async () => {
+    if (dirty() && !(await ask('Hay cambios sin guardar. ¿Salir sin guardarlos?', { ok: 'Salir sin guardar', danger: true }))) return;
+    tabMods();
+  });
+}
+async function drawDisabled() {
+  const s = st.cur, el = $('#mOff'); if (!el) return;
+  const r = await api('GET', `/servers/${s.id}/diagnosis`).catch(() => null);
+  if (!r || !$('#mOff')) return;
+  el.hidden = !r.disabled.length;
+  el.innerHTML = `<h2>Desactivados</h2><p class="muted small" style="margin:-4px 0 10px">Apartados en la carpeta mods-desactivados: no se cargan, pero no se han borrado.</p>
+    ${r.disabled.map(f => `<div class="row"><b title="${esc(f)}">${esc(f)}</b><button class="btn" data-on="${esc(f)}" ${s.status === 'stopped' ? '' : 'disabled'}>Reactivar</button></div>`).join('')}`;
+  el.querySelectorAll('[data-on]').forEach(b => b.onclick = run(async () => {
+    await api('POST', `/servers/${s.id}/mods/toggle`, { file: b.dataset.on, enable: true });
+    toast('Mod reactivado.'); tabMods();
+  }));
+}
+
+// ---------- copias de seguridad ----------
+const REASON = { auto: 'Automática', 'al-detener': 'Al detener', manual: 'Manual', 'antes-de-restaurar': 'Antes de restaurar' };
+function backupWhen(name) {
+  const m = name.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})/);
+  if (!m) return name;
+  const d = new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+  const today = new Date(); const yest = new Date(); yest.setDate(today.getDate() - 1);
+  const hm = `${m[4]}:${m[5]}`;
+  if (d.toDateString() === today.toDateString()) return 'Hoy, ' + hm;
+  if (d.toDateString() === yest.toDateString()) return 'Ayer, ' + hm;
+  return d.toLocaleDateString('es', { day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' }) + ', ' + hm;
+}
+async function tabBackups() {
+  const s = st.cur; const b = s.backup || { enabled: true, hours: 2, keep: 10 };
+  const r = await api('GET', `/servers/${s.id}/backups`).catch(e => (toast(e.message, true), { items: [] }));
+  if (st.tab !== 'backups' || st.cur.id !== s.id) return;
+  const stopped = s.status === 'stopped';
+  const total = r.items.reduce((a, i) => a + i.size, 0);
+  $('#dBody').innerHTML = `
+    <div class="mods-grid">
+      <div class="card">
+        <div class="top" style="margin:0 0 10px"><div class="title"><h2 style="margin:0">Copias del mundo</h2></div>
+          <div class="row-actions"><button class="btn" id="bOpen">Abrir carpeta</button>
+          <button class="btn primary" id="bNow" ${s.backing_up || ['installing', 'stopping'].includes(s.status) ? 'disabled' : ''}>${s.backing_up ? 'Haciendo copia…' : 'Hacer copia ahora'}</button></div></div>
+        ${r.items.length ? `<p class="muted small" style="margin:-4px 0 8px">${r.items.length === 1 ? '1 copia' : r.items.length + ' copias'}, ${fmtSize(total)} en total.</p>` : ''}
+        <div class="files" id="bList">${r.items.length ? r.items.map(i => `
+          <div class="row backup-row">
+            <div><b>${backupWhen(i.name)}</b><div class="muted small">${REASON[i.reason] || i.reason}, ${fmtSize(i.size)}</div></div>
+            <button class="btn" data-restore="${esc(i.name)}" ${stopped && !s.backing_up ? '' : 'disabled title="Detén el servidor para restaurar"'}>Restaurar</button>
+            <button class="btn danger" data-del="${esc(i.name)}">Borrar</button>
+          </div>`).join('') : `<p class="muted">Todavía no hay copias. La primera se hará al detener el servidor${b.enabled ? '' : ' si activas las copias automáticas'}, o pulsa «Hacer copia ahora».</p>`}</div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h2>Copias automáticas</h2>
+          <label class="check"><input type="checkbox" id="bOn" ${b.enabled ? 'checked' : ''}> Hacer copias automáticas</label>
+          <div class="grid2" style="margin-top:12px">
+            <label class="f"><span>Cada (horas encendido)</span><input type="number" id="bHours" min="1" max="168" value="${b.hours}"></label>
+            <label class="f"><span>Guardar las últimas</span><input type="number" id="bKeep" min="1" max="100" value="${b.keep}"></label>
+          </div>
+          <div class="row-actions" style="margin-top:12px"><button class="btn primary" id="bSave">Guardar</button></div>
+        </div>
+        <p class="muted small aside-note">Con las copias automáticas, JKHostMC guarda el mundo cada vez que detienes el servidor y, mientras está encendido, cada pocas horas sin cortar la partida.
+          Las automáticas más viejas se borran solas; las que haces a mano se quedan hasta que las borres tú.
+          Al restaurar, el mundo actual se guarda antes como «Antes de restaurar», por si te arrepientes.</p>
+      </div>
+    </div>`;
+  $('#bOpen').onclick = run(() => api('POST', `/servers/${s.id}/backups/open`));
+  $('#bNow').onclick = run(async () => {
+    $('#bNow').disabled = true; $('#bNow').textContent = 'Haciendo copia…';
+    try { await api('POST', `/servers/${s.id}/backups`); toast('Copia guardada.'); }
+    finally { if (st.tab === 'backups') tabBackups(); }
+  });
+  $('#bSave').onclick = run(async () => {
+    const backup = { enabled: $('#bOn').checked, hours: parseInt($('#bHours').value) || 2, keep: parseInt($('#bKeep').value) || 10 };
+    await api('PATCH', `/servers/${s.id}`, { backup }); toast('Guardado.');
+  });
+  document.querySelectorAll('[data-restore]').forEach(btn => btn.onclick = run(async () => {
+    if (!(await ask(`¿Volver al mundo de «${backupWhen(btn.dataset.restore)}»? El mundo actual se guardará antes como otra copia.`, { ok: 'Restaurar' }))) return;
+    btn.disabled = true; btn.textContent = 'Restaurando…';
+    try { await api('POST', `/servers/${s.id}/backups/restore`, { name: btn.dataset.restore }); toast('Mundo restaurado. Ya puedes iniciar el servidor.'); }
+    finally { if (st.tab === 'backups') tabBackups(); }
+  }));
+  document.querySelectorAll('[data-del]').forEach(btn => btn.onclick = run(async () => {
+    if (!(await ask(`¿Borrar la copia de «${backupWhen(btn.dataset.del)}»? No se puede recuperar.`, { ok: 'Borrar', danger: true }))) return;
+    await api('DELETE', `/servers/${s.id}/backups?name=${encodeURIComponent(btn.dataset.del)}`); tabBackups();
+  }));
+}
+
+// ---------- mods / plugins ----------
+const fmtCount = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' K' : String(n);
+async function tabMods() {
+  const s = st.cur; const folder = s.loader === 'paper' ? 'plugins' : 'mods';
+  const what = folder === 'plugins' ? 'plugins' : 'mods';
+  $('#dBody').innerHTML = `
+    <div class="mods-grid">
+      <div class="card">
+        <h2>Buscar en Modrinth</h2>
+        <p class="muted small" style="margin:-4px 0 12px">Solo salen ${what} compatibles con ${LNAME[s.loader]} ${esc(s.mc)} que funcionan en un servidor.${s.loader === 'fabric' ? ' Lo que necesite cada uno (como Fabric API) se instala solo.' : ' Lo que necesite cada uno se instala solo.'}</p>
+        <input type="text" id="mQ" placeholder="Busca por nombre: Lithium, JEI, EssentialsX…" autocomplete="off">
+        <div class="results" id="mRes"><p class="muted">Cargando los más descargados…</p></div>
+        <div class="row-actions" style="justify-content:center;margin-top:12px"><button class="btn" id="mMore" hidden>Ver más resultados</button></div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="top" style="margin:0 0 10px"><div class="title"><h2 style="margin:0">${what[0].toUpperCase() + what.slice(1)} instalados</h2></div>
+            <div class="row-actions"><button class="btn" id="mUpdBtn">Buscar actualizaciones</button><button class="btn" id="mOpen">Abrir carpeta</button></div></div>
+          <div id="mUpd"></div>
+          <div class="files" id="mList"><p class="muted">Cargando…</p></div>
+        </div>
+        <div class="card files" id="mOff" hidden></div>
+        ${s.loader !== 'vanilla' ? '<div class="card" id="mCfg"><h2>Configuración</h2><p class="muted">Cargando…</p></div>' : ''}
+        <div class="drop" id="mDrop">Arrastra aquí archivos <b>.jar</b> o haz clic para elegirlos<input type="file" id="mFile" accept=".jar,.zip" multiple hidden></div>
+        <p class="muted small">${folder === 'mods' ? 'Tus amigos necesitan los mismos mods en su Minecraft, salvo los que funcionan solo en el servidor.' : 'Los plugins solo van en el servidor: tus amigos no tienen que instalar nada.'}
+          Reinicia el servidor después de añadir o quitar ${what}.</p>
+        ${folder === 'mods' ? `<div class="card">
+          <h2>Pack para tus amigos</h2>
+          <p class="muted small" style="margin:-4px 0 12px">Crea en tu carpeta Descargas los mods que necesitan tus amigos (sin los que solo van en el servidor):
+            un <b>.mrpack</b> que se abre con Modrinth App o Prism Launcher y lo deja todo listo, y un <b>.zip</b> con los mods sueltos para quien prefiera copiarlos a mano.</p>
+          <button class="btn primary" id="mFriends">Preparar pack para mis amigos</button>
+        </div>` : ''}
+      </div>
+    </div>`;
+  const load = async () => {
+    const files = await api('GET', `/servers/${s.id}/files?folder=${folder}`);
+    const el = $('#mList'); if (!el) return;
+    el.innerHTML = files.length ? files.map(f => `<div class="row"><b title="${esc(f.name)}">${esc(f.name)}</b><span class="muted small">${fmtSize(f.size)}</span><button class="btn danger" data-n="${esc(f.name)}">Quitar</button></div>`).join('')
+      : `<p class="muted">Todavía no hay ${what}. Busca uno a la izquierda o arrastra un archivo aquí abajo.</p>`;
+    el.querySelectorAll('[data-n]').forEach(b => b.onclick = run(async () => {
+      if (!(await ask(`¿Quitar ${b.dataset.n}?`, { ok: "Quitar", danger: true }))) return;
+      await api('DELETE', `/servers/${s.id}/files?folder=${folder}&name=${encodeURIComponent(b.dataset.n)}`); load(); search(false);
+    }));
+  };
+
+  // búsqueda
+  let offset = 0, reqId = 0, timer;
+  const hitHtml = h => `
+    <div class="hit">
+      ${h.icon ? `<img src="${esc(h.icon)}" alt="" loading="lazy">` : '<span class="cube hit-icon"></span>'}
+      <div class="info">
+        <div class="name"><a href="https://modrinth.com/${folder === 'plugins' ? 'plugin' : 'mod'}/${esc(h.slug)}" target="_blank" rel="noopener">${esc(h.title)}</a></div>
+        <div class="meta">de ${esc(h.author)}, ${fmtCount(h.downloads)} descargas</div>
+        <p>${esc(h.description)}</p>
+        ${folder === 'mods' && h.client_side === 'required' ? '<span class="note">Tus amigos también tienen que instalarlo</span>' : ''}
+      </div>
+      ${h.installed ? '<span class="have">Instalado</span>' : `<button class="btn primary" data-p="${esc(h.id)}" data-t="${esc(h.title)}">Instalar</button>`}
+    </div>`;
+  const search = async (append) => {
+    const my = ++reqId; const q = $('#mQ')?.value || '';
+    if (!append) offset = 0;
+    let r;
+    try { r = await api('GET', `/servers/${s.id}/modrinth?q=${encodeURIComponent(q)}&offset=${offset}`); }
+    catch (e) { if (my === reqId && $('#mRes')) $('#mRes').innerHTML = `<p class="muted">No se pudo buscar en Modrinth: ${esc(e.message)}</p>`; return; }
+    const el = $('#mRes'); if (!el || my !== reqId) return;
+    const html = r.hits.map(hitHtml).join('');
+    if (append) el.insertAdjacentHTML('beforeend', html);
+    else el.innerHTML = html || `<p class="muted">No hay ${what} con ese nombre para ${LNAME[s.loader]} ${esc(s.mc)}.</p>`;
+    offset += r.hits.length;
+    $('#mMore').hidden = offset >= r.total || !r.hits.length;
+    el.querySelectorAll('[data-p]:not([data-ready])').forEach(b => {
+      b.dataset.ready = '1';
+      b.onclick = run(async () => {
+        b.disabled = true; b.textContent = 'Instalando…';
+        try {
+          const res = await api('POST', `/servers/${s.id}/modrinth/install`, { project: b.dataset.p });
+          b.outerHTML = '<span class="have">Instalado</span>';
+          const extra = res.installed.length > 1 ? `, junto con ${res.installed.slice(1).join(', ')}` : '';
+          toast(`Instalado ${res.installed[0] || b.dataset.t}${extra}.${st.cur.status === 'running' ? ' Reinicia el servidor para cargarlo.' : ''}`);
+          load();
+        } catch (e) { b.disabled = false; b.textContent = 'Instalar'; throw e; }
+      });
+    });
+  };
+  $('#mQ').oninput = () => { clearTimeout(timer); timer = setTimeout(() => search(false), 350); };
+  $('#mMore').onclick = () => search(true);
+
+  const upload = run(async files => {
+    for (const f of files) {
+      toast('Subiendo ' + f.name + '…');
+      await api('POST', `/servers/${s.id}/files?folder=${folder}&name=${encodeURIComponent(f.name)}`, undefined, f);
+    }
+    toast(files.length + ' archivo(s) añadidos.'); load();
+  });
+  const drop = $('#mDrop');
+  drop.onclick = () => $('#mFile').click();
+  $('#mFile').onchange = e => upload([...e.target.files]);
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); upload([...e.dataTransfer.files]); };
+  $('#mOpen').onclick = run(() => api('POST', `/servers/${s.id}/open?folder=${folder}`));
+  const showUpdates = r => {
+    const box = $('#mUpd'); if (!box) return;
+    if (!r.updates.length) {
+      box.innerHTML = '';
+      toast(`Todo al día: ${r.checked} ${what} comprobados${r.unknown ? `, ${r.unknown} no están en Modrinth y no se pueden comprobar` : ''}.`);
+      return;
+    }
+    box.innerHTML = `<div class="updates">
+      <div class="top" style="margin:0 0 6px"><div class="title"><h3 style="margin:0">${r.updates.length === 1 ? 'Hay 1 actualización' : 'Hay ' + r.updates.length + ' actualizaciones'}</h3></div>
+        ${r.updates.length > 1 ? '<button class="btn primary" id="mUpdAll">Actualizar todo</button>' : ''}</div>
+      ${r.updates.map((u, i) => `<div class="row"><b title="${esc(u.file)}">${esc(u.title || u.file)}</b><span class="muted small">${esc(u.current || '?')} → ${esc(u.new)}</span><button class="btn primary" data-u="${i}">Actualizar</button></div>`).join('')}
+      ${st.cur.status !== 'stopped' ? '<p class="muted small" style="margin:6px 0 0">Detén el servidor para poder actualizar.</p>' : ''}
+    </div>`;
+    const one = async u => { await api('POST', `/servers/${s.id}/mods/updates`, { file: u.file, version_id: u.version_id }); };
+    box.querySelectorAll('[data-u]').forEach(b => b.onclick = run(async () => {
+      b.disabled = true; b.textContent = 'Actualizando…';
+      try { await one(r.updates[+b.dataset.u]); toast('Actualizado ' + (r.updates[+b.dataset.u].title || '') + '.'); b.closest('.row').remove(); load(); }
+      catch (e) { b.disabled = false; b.textContent = 'Actualizar'; throw e; }
+    }));
+    const all = $('#mUpdAll'); if (all) all.onclick = run(async () => {
+      all.disabled = true; all.textContent = 'Actualizando…';
+      let n = 0;
+      try { for (const u of r.updates) { await one(u); n++; } toast(`${n} ${what} actualizados.`); box.innerHTML = ''; }
+      finally { load(); if (all.isConnected) { all.disabled = false; all.textContent = 'Actualizar todo'; } }
+    });
+  };
+  const fr = $('#mFriends'); if (fr) fr.onclick = run(async () => {
+    fr.disabled = true; fr.textContent = 'Preparando…';
+    try {
+      const r = await api('POST', `/servers/${s.id}/friends-pack`);
+      toast(`Listo: ${r.count} mods en tu carpeta Descargas${r.server_only ? ` (${r.server_only} solo de servidor no incluidos)` : ''}. Pásales el .mrpack o el .zip.`);
+    } finally { fr.disabled = false; fr.textContent = 'Preparar pack para mis amigos'; }
+  });
+  $('#mUpdBtn').onclick = run(async () => {
+    const b = $('#mUpdBtn'); b.disabled = true; b.textContent = 'Comprobando…';
+    try { showUpdates(await api('GET', `/servers/${s.id}/mods/updates`)); }
+    finally { if (b.isConnected) { b.disabled = false; b.textContent = 'Buscar actualizaciones'; } }
+  });
+  run(load)();
+  if (st.modQuery) { $('#mQ').value = st.modQuery; st.modQuery = null; }
+  search(false);
+  drawDisabled(); drawConfigs();
+}
+
+// ---------- arranque ----------
+$('#newBtn').onclick = openCreate;
+// Al cerrar la ventana con servidores encendidos, la app avisa mientras guarda los mundos.
+window.cuboClosing = () => {
+  if ($('.overlay')) return;
+  const o = document.createElement('div'); o.className = 'overlay';
+  o.innerHTML = '<div><div class="cube" style="width:48px;height:48px;margin:0 auto 18px"></div><h1>Guardando los mundos…</h1><p class="muted">Se están deteniendo los servidores. JKHostMC se cerrará solo en unos segundos.</p></div>';
+  document.body.append(o);
+};
+$('#quitBtn').onclick = run(async () => {
+  const on = st.servers.filter(s => s.status !== 'stopped').length;
+  if (!(await ask(on ? `Se detendrán ${on} servidor(es) guardando los mundos y se cerrará JKHostMC. ¿Continuar?` : '¿Cerrar JKHostMC?', { ok: 'Cerrar' }))) return;
+  window.cuboClosing();
+  await api('POST', '/quit');
+});
+// Los enlaces externos se abren en el navegador normal, no dentro de la app.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="https://"]');
+  if (!a || REMOTE) return;
+  e.preventDefault();
+  api('POST', '/open-url', { url: a.href }).catch(err => toast(err.message, true));
+});
+const poll = setInterval(refresh, 3000);
+refresh().then(() => {
+  if (st.sel && !st.servers.find(s => s.id === st.sel)) st.sel = null;
+  if (!st.sel && st.servers.length) st.sel = st.servers[0].id;
+  renderList(); renderView();
+});
+</script>
+</body>
+</html>

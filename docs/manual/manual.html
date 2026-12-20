@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Manual de JKHostMC</title>
+<style>
+  @font-face { font-family: "Pixelify"; src: url("../../web/fonts/PixelifySans.ttf") format("truetype"); font-weight: 400 700; }
+  @page { size: A4; margin: 15mm 0 17mm 0;
+    @top-left-corner { content: ""; background: #141a24; }
+    @top-left { content: "JKHostMC · Manual de usuario"; font: 8pt "Segoe UI", sans-serif; color: #6f6c63; padding-left: 20mm; vertical-align: bottom; padding-bottom: 3mm; background: #141a24; }
+    @top-center { content: ""; background: #141a24; }
+    @top-right { content: ""; background: #141a24; }
+    @top-right-corner { content: ""; background: #141a24; }
+    @left-top { content: ""; background: #141a24; }
+    @left-middle { content: ""; background: #141a24; }
+    @left-bottom { content: ""; background: #141a24; }
+    @right-top { content: ""; background: #141a24; }
+    @right-middle { content: ""; background: #141a24; }
+    @right-bottom { content: ""; background: #141a24; }
+    @bottom-left-corner { content: ""; background: #141a24; }
+    @bottom-left { content: ""; border-top: 1mm solid #5b9e32; background: #141a24; }
+    @bottom-center { content: ""; border-top: 1mm solid #5b9e32; background: #141a24; }
+    @bottom-right { border-top: 1mm solid #5b9e32; content: "Página " counter(page) " de " counter(pages); font: 8pt "Segoe UI", sans-serif; color: #a8a497; padding-right: 20mm; text-align: right; vertical-align: top; padding-top: 4mm; background: #141a24; }
+    @bottom-right-corner { content: ""; background: #141a24; }
+  }
+  @page portada { margin: 0; }
+  :root {
+    --cielo: #141a24; --piedra: #383b41; --piedra-hi: #50545c; --piedra-lo: #222428; --ranura: #16181b;
+    --hierba: #5b9e32; --hierba-hi: #84c650; --hierba-lo: #3b6b1f; --tierra: #7b5134; --tierra-lo: #573823;
+    --oro: #e7b73a; --redstone: #c63a2c; --diamante: #62d9cf; --text: #efeadf; --dim: #a8a497;
+    --pixel: "Pixelify", "Segoe UI", sans-serif;
+    --bevel: inset 2px 2px 0 var(--piedra-hi), inset -2px -2px 0 var(--piedra-lo);
+    --edge: 0 0 0 2px #0a0b0d;
+  }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; background: var(--cielo); color: var(--text); }
+  body { font: 10.5pt/1.55 "Segoe UI", system-ui, sans-serif; }
+  .sheet { padding: 0 20mm; }
+  h1, h2, h3, h4 { font-family: var(--pixel); font-weight: 600; letter-spacing: .02em; line-height: 1.15; }
+  p { margin: 0 0 8pt; max-width: 155mm; }
+  b { color: #fff; font-weight: 600; }
+  a { color: var(--diamante); }
+  .ui { font-family: var(--pixel); font-weight: 600; color: #fff; background: var(--piedra); padding: 0 5px 1px; box-shadow: inset 1px 1px 0 var(--piedra-hi), inset -1px -1px 0 var(--piedra-lo), 0 0 0 1px #0a0b0d; white-space: nowrap; font-size: 9.5pt; }
+  .ui.g { background: var(--hierba); box-shadow: inset 1px 1px 0 var(--hierba-hi), inset -1px -1px 0 var(--hierba-lo), 0 0 0 1px #0a0b0d; }
+  .ui.r { background: var(--redstone); box-shadow: 0 0 0 1px #0a0b0d; }
+  .tab { font-family: var(--pixel); font-weight: 600; color: var(--oro); }
+  code { font: 9pt "Cascadia Mono", Consolas, monospace; background: var(--ranura); padding: 1px 5px; color: #d9e6c9; }
+
+  /* ---- portada ---- */
+  .cover { page: portada; height: 297mm; position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 0 24mm; }
+  .stars { position: absolute; inset: 0 0 70mm 0; background:
+      radial-gradient(1.2px 1.2px at 12% 14%, #fff8 99%, transparent), radial-gradient(1px 1px at 33% 8%, #fff6 99%, transparent),
+      radial-gradient(1.4px 1.4px at 71% 18%, #fff9 99%, transparent), radial-gradient(1px 1px at 88% 9%, #fff5 99%, transparent),
+      radial-gradient(1px 1px at 57% 27%, #fff5 99%, transparent), radial-gradient(1.2px 1.2px at 22% 35%, #fff6 99%, transparent),
+      radial-gradient(1px 1px at 80% 38%, #fff6 99%, transparent), radial-gradient(1.3px 1.3px at 45% 12%, #fff7 99%, transparent),
+      radial-gradient(1px 1px at 6% 42%, #fff5 99%, transparent), radial-gradient(1px 1px at 94% 30%, #fff6 99%, transparent); }
+  .moon { position: absolute; top: 26mm; right: 30mm; width: 16mm; height: 16mm; background: #e9e5d2; box-shadow: inset -4px -4px 0 #c9c4ac, 0 0 40px #e9e5d244; }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 62mm;
+    background: linear-gradient(var(--hierba-hi) 0 5mm, var(--hierba) 5mm 10mm, var(--tierra) 10mm 100%); }
+  .ground::before { content: ""; position: absolute; inset: 10mm 0 0; background:
+      repeating-linear-gradient(90deg, transparent 0 9mm, var(--tierra-lo) 9mm 12mm, transparent 12mm 21mm),
+      repeating-linear-gradient(0deg, transparent 0 8mm, #6e4630 8mm 10mm); opacity: .55; }
+  .ground::after { content: ""; position: absolute; left: 0; right: 0; top: 5mm; height: 2mm;
+    background: repeating-linear-gradient(90deg, var(--hierba) 0 6mm, var(--hierba-lo) 6mm 8mm, var(--hierba) 8mm 11mm, transparent 11mm 13mm); }
+  .cover .iso { width: 58mm; margin: 0 auto 14mm; position: relative; filter: drop-shadow(0 8mm 0 rgba(0,0,0,.35)); }
+  .cover h1 { font-size: 46pt; margin: 0 0 4mm; position: relative; text-shadow: 3px 3px 0 #0a0b0d; }
+  .cover .sub { font: 600 17pt var(--pixel); color: var(--hierba-hi); margin: 0 0 8mm; position: relative; }
+  .cover .lead { color: var(--dim); font-size: 11.5pt; max-width: 120mm; margin: 0 auto 70mm; position: relative; }
+  .cover .ver { position: absolute; bottom: 22mm; left: 0; right: 0; font: 600 11pt var(--pixel); color: #f3e7d6; text-shadow: 2px 2px 0 var(--tierra-lo); }
+
+  /* ---- índice ---- */
+  .toc { page-break-after: always; padding-top: 6mm; }
+  .toc h2 { font-size: 26pt; margin: 0 0 3mm; }
+  .toc ol { list-style: none; padding: 0; margin: 8mm 0 0; columns: 2; column-gap: 12mm; }
+  .toc li { break-inside: avoid; display: flex; gap: 4mm; align-items: baseline; padding: 2.3mm 0; border-bottom: 2px solid var(--piedra-lo); }
+  .toc li span { font: 600 12pt var(--pixel); color: var(--hierba-hi); width: 8mm; flex: none; }
+  .toc li a { color: var(--text); text-decoration: none; font-size: 11pt; }
+
+  /* ---- capítulos ---- */
+  .chap { page-break-before: always; }
+  .chap-head { position: relative; margin: 2mm 0 7mm; padding: 0 0 6mm; }
+  .chap-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4mm;
+    background: linear-gradient(var(--hierba-hi) 0 1mm, var(--hierba) 1mm 2mm, var(--tierra) 2mm 100%); }
+  .chap-head .n { font: 600 12pt var(--pixel); color: var(--hierba-hi); display: block; margin-bottom: 1mm; }
+  .chap-head h2 { font-size: 25pt; margin: 0 0 2mm; }
+  .chap-head p { color: var(--dim); font-size: 11pt; margin: 0; }
+  h3 { font-size: 14.5pt; margin: 7mm 0 3mm; break-after: avoid; }
+  h4 { font-size: 11.5pt; margin: 5mm 0 2mm; color: var(--oro); break-after: avoid; }
+
+  /* pasos: es una secuencia, van numerados como bloques */
+  ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 9pt; max-width: 160mm; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 0 0 0 10mm; margin: 0 0 5pt; min-height: 7mm; break-inside: avoid; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 6.5mm; height: 6.5mm; display: grid; place-items: center;
+    font: 600 10pt var(--pixel); color: #fff; background: var(--hierba); box-shadow: inset 1.5px 1.5px 0 var(--hierba-hi), inset -1.5px -1.5px 0 var(--hierba-lo), 0 0 0 1px #0a0b0d; }
+  ul { margin: 0 0 9pt; padding-left: 5mm; max-width: 160mm; }
+  ul li { margin: 0 0 3pt; }
+  ul li::marker { content: "■  "; color: var(--hierba); font-size: 7pt; }
+
+  /* capturas, enmarcadas como un panel de piedra */
+  figure { margin: 4mm 0 6mm; break-inside: avoid; }
+  figure .frame { background: var(--piedra); padding: 2.2mm; box-shadow: var(--bevel), var(--edge); display: inline-block; max-width: 100%; }
+  figure img { display: block; max-width: 100%; box-shadow: 0 0 0 1px #0a0b0d; }
+  figure.full img { width: 166mm; }
+  figure.half img { width: 120mm; }
+  figure.small img { width: 95mm; }
+  figcaption { color: var(--dim); font-size: 9pt; margin-top: 2mm; }
+  figcaption b { font-family: var(--pixel); color: var(--hierba-hi); font-weight: 600; margin-right: 2mm; }
+  .side { display: grid; grid-template-columns: 1fr 70mm; gap: 7mm; align-items: start; }
+  .side figure { margin-top: 0; }
+
+  /* avisos */
+  .box { break-inside: avoid; padding: 3.2mm 4.5mm; margin: 4mm 0 6mm; background: #262a30; box-shadow: var(--edge); max-width: 165mm; }
+  .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+  .box .t { font: 600 10.5pt var(--pixel); display: block; margin-bottom: 1.5mm; }
+  .box.tip { box-shadow: inset 1.5mm 0 0 var(--oro), var(--edge); } .box.tip .t { color: var(--oro); }
+  .box.warn { box-shadow: inset 1.5mm 0 0 var(--redstone), var(--edge); background: #2e2423; } .box.warn .t { color: #ff8b7e; }
+  .box.ok { box-shadow: inset 1.5mm 0 0 var(--hierba), var(--edge); } .box.ok .t { color: var(--hierba-hi); }
+
+  table { border-collapse: collapse; width: 100%; max-width: 170mm; margin: 3mm 0 6mm; font-size: 9.8pt; break-inside: avoid; }
+  th { text-align: left; font: 600 10pt var(--pixel); color: var(--dim); padding: 2mm 3mm; border-bottom: 2px solid var(--piedra-hi); }
+  td { padding: 2mm 3mm; border-bottom: 2px solid var(--piedra-lo); vertical-align: top; }
+  td:first-child { white-space: nowrap; }
+  .lamp { display: inline-block; width: 3mm; height: 3mm; vertical-align: -0.3mm; margin-right: 1.5mm; box-shadow: 0 0 0 1px #0a0b0d; }
+  .avoid { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================= PORTADA ================= -->
+<section class="cover">
+  <div class="stars"></div><div class="moon"></div>
+  <svg class="iso" viewBox="0 0 120 130" shape-rendering="crispEdges">
+    <polygon points="60,0 120,30 60,60 0,30" fill="#84c650"/>
+    <polygon points="0,30 60,60 60,130 0,100" fill="#7b5134"/>
+    <polygon points="60,60 120,30 120,100 60,130" fill="#573823"/>
+    <polygon points="0,30 60,60 60,74 0,44" fill="#5b9e32"/>
+    <polygon points="60,60 120,30 120,44 60,74" fill="#3b6b1f"/>
+    <rect x="14" y="62" width="8" height="8" fill="#6e4630"/><rect x="36" y="86" width="8" height="8" fill="#6e4630"/>
+    <rect x="84" y="70" width="8" height="8" fill="#43291a"/><rect x="100" y="84" width="8" height="8" fill="#43291a"/>
+  </svg>
+  <h1>JKHostMC</h1>
+  <div class="sub">Manual de usuario</div>
+  <p class="lead">Cómo crear un servidor de Minecraft en tu PC, invitar a tus amigos y cuidarlo: mods, mundos, copias, jugadores y todo lo demás, paso a paso.</p>
+  <div class="ground"></div>
+  <div class="ver">Versión 0.14.1 · diciembre de 2026</div>
+</section>
+
+<div class="sheet">
+
+<!-- ================= ÍNDICE ================= -->
+<section class="toc">
+  <h2>Contenido</h2>
+  <p class="muted" style="color:var(--dim)">Cada capítulo corresponde a una parte de la ventana. Si es tu primera vez, lee del 1 al 5: con eso ya estáis jugando.</p>
+  <ol>
+    <li><span>1</span><a href="#c1">Antes de empezar</a></li>
+    <li><span>2</span><a href="#c2">La ventana de JKHostMC</a></li>
+    <li><span>3</span><a href="#c3">Crear un servidor</a></li>
+    <li><span>4</span><a href="#c4">Encender, apagar y reiniciar</a></li>
+    <li><span>5</span><a href="#c5">Conectar a tus amigos</a></li>
+    <li><span>6</span><a href="#c6">Consola y rendimiento</a></li>
+    <li><span>7</span><a href="#c7">Jugadores</a></li>
+    <li><span>8</span><a href="#c8">Chat e historial</a></li>
+    <li><span>9</span><a href="#c9">Estadísticas</a></li>
+    <li><span>10</span><a href="#c10">Mundos, reglas y mapa</a></li>
+    <li><span>11</span><a href="#c11">Paquetes de datos y de recursos</a></li>
+    <li><span>12</span><a href="#c12">Mods y plugins</a></li>
+    <li><span>13</span><a href="#c13">Ajustes del servidor</a></li>
+    <li><span>14</span><a href="#c14">Cambiar de versión de Minecraft</a></li>
+    <li><span>15</span><a href="#c15">Copias de seguridad</a></li>
+    <li><span>16</span><a href="#c16">Registros y diagnóstico</a></li>
+    <li><span>17</span><a href="#c17">Preferencias y control desde el móvil</a></li>
+    <li><span>18</span><a href="#c18">Problemas frecuentes</a></li>
+    <li><span>19</span><a href="#c19">Dónde se guarda todo</a></li>
+  </ol>
+</section>
+
+<!-- ================= 1 ================= -->
+<section class="chap" id="c1">
+  <div class="chap-head"><span class="n">Capítulo 1</span><h2>Antes de empezar</h2><p>Qué hace JKHostMC y qué necesitas.</p></div>
+  <p>JKHostMC convierte tu PC en un servidor de Minecraft: descarga los archivos del servidor y el Java que hace falta, lo enciende, y te da la dirección que tienes que pasar a tus amigos para que entren a tu mundo. No hace falta tocar archivos ni escribir comandos.</p>
+  <h3>Lo que necesitas</h3>
+  <ul>
+    <li><b>Windows 10 u 11</b> y conexión a internet (para descargar el servidor, Java y los mods).</li>
+    <li><b>Memoria RAM libre:</b> el servidor usa la que le asignes. Con 4 GB va bien un mundo normal; con modpacks grandes, de 6 a 8 GB. Deja siempre algo para Windows y, si juegas en el mismo PC, para tu propio Minecraft.</li>
+    <li><b>Minecraft Java Edition</b> en el PC de cada jugador. Bedrock (móvil, consola) no puede entrar a estos servidores.</li>
+  </ul>
+  <h3>Instalar</h3>
+  <ol class="steps">
+    <li>Ejecuta el instalador <code>JKHostMC_0.14.1_x64-setup.exe</code>. No pide permisos de administrador: se instala solo para tu usuario.</li>
+    <li>Ábrelo desde el menú Inicio buscando <b>JKHostMC</b>.</li>
+    <li>Para actualizar a una versión nueva, ejecuta el instalador nuevo encima. Tus servidores y mundos no se tocan.</li>
+  </ol>
+  <div class="box tip"><span class="t">Consejo</span><p>Los servidores se guardan en la carpeta <code>JKHostMC</code> dentro de tu carpeta de usuario. Si vienes de una versión antigua llamada CuboHost, la app movió tus servidores allí sola la primera vez.</p></div>
+  <h3>Palabras que verás en el manual</h3>
+  <table>
+    <tr><th>Palabra</th><th>Qué significa</th></tr>
+    <tr><td><b>Loader</b></td><td>El tipo de servidor: Vanilla (el oficial), Paper (plugins), Fabric, Forge o NeoForge (mods).</td></tr>
+    <tr><td><b>Mod / plugin</b></td><td>Añadidos que cambian el juego. Los mods van en Fabric, Forge y NeoForge; los plugins, en Paper.</td></tr>
+    <tr><td><b>Modrinth</b></td><td>La web gratuita de mods, plugins y paquetes de la que JKHostMC descarga todo.</td></tr>
+    <tr><td><b>EULA</b></td><td>Las condiciones de Mojang para tener un servidor. Hay que aceptarlas una vez por servidor.</td></tr>
+    <tr><td><b>OP (operador)</b></td><td>Jugador con permiso para usar comandos como /gamemode o /tp.</td></tr>
+    <tr><td><b>TPS / lag</b></td><td>Lo fluido que va el servidor. 20 TPS es perfecto; por debajo de 15 se nota lag.</td></tr>
+  </table>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="chap" id="c2">
+  <div class="chap-head"><span class="n">Capítulo 2</span><h2>La ventana de JKHostMC</h2><p>Dónde está cada cosa.</p></div>
+  <figure class="full"><div class="frame"><img src="img/04-consola.png"></div><figcaption><b>Vista general</b>Un servidor seleccionado y encendido, en la pestaña Consola.</figcaption></figure>
+  <ul>
+    <li><b>Arriba:</b> el nombre de la app, <span class="ui">Preferencias</span> (opciones generales, capítulo 17) y <span class="ui">Cerrar JKHostMC</span>, que apaga los servidores guardando los mundos y cierra la app del todo.</li>
+    <li><b>Columna izquierda:</b> tus servidores. Haz clic en uno para abrirlo. Debajo, <span class="ui g">+ Nuevo servidor</span>.</li>
+    <li><b>Centro:</b> el servidor elegido: su estado, sus datos (loader, Java, RAM, puerto), los botones de encender y apagar, los avisos y las pestañas.</li>
+  </ul>
+  <h3>La lámpara de estado</h3>
+  <table>
+    <tr><th>Lámpara</th><th>Estado</th></tr>
+    <tr><td><span class="lamp" style="background:#3a3129"></span>Apagada</td><td>Detenido. Puedes cambiar ajustes, mundos y copias con seguridad.</td></tr>
+    <tr><td><span class="lamp" style="background:var(--oro)"></span>Parpadea en oro</td><td>Instalando, arrancando o deteniéndose. Espera.</td></tr>
+    <tr><td><span class="lamp" style="background:var(--hierba-hi)"></span>Verde</td><td>En línea: tus amigos ya pueden entrar. Al lado ves cuántos jugadores hay.</td></tr>
+  </table>
+  <h3>Las pestañas</h3>
+  <p>Funcionan como una barra de objetos: la elegida lleva un marco claro. Si la ventana es estrecha, se colocan en varias filas; en el móvil, se deslizan de lado.</p>
+  <table>
+    <tr><th>Pestaña</th><th>Para qué sirve</th><th>Capítulo</th></tr>
+    <tr><td class="tab">Consola</td><td>Ver qué pasa, escribir comandos, rendimiento.</td><td>6</td></tr>
+    <tr><td class="tab">Jugadores</td><td>Lista blanca, operadores, baneos.</td><td>7</td></tr>
+    <tr><td class="tab">Chat</td><td>Quién ha jugado, historial del chat, muertes y logros.</td><td>8</td></tr>
+    <tr><td class="tab">Estadísticas</td><td>Horas, muertes y bloques de cada jugador.</td><td>9</td></tr>
+    <tr><td class="tab">Conectar amigos</td><td>La dirección para tus amigos, puertos y túnel.</td><td>5</td></tr>
+    <tr><td class="tab">Mundo</td><td>Varios mundos, reglas del juego, pregenerar.</td><td>10</td></tr>
+    <tr><td class="tab">Paquetes</td><td>Paquetes de datos y paquete de recursos.</td><td>11</td></tr>
+    <tr><td class="tab">Ajustes</td><td>Opciones de la partida, RAM, versión, reinicios.</td><td>13 y 14</td></tr>
+    <tr><td class="tab">Mods / Plugins</td><td>Buscar, instalar y actualizar (no sale en Vanilla).</td><td>12</td></tr>
+    <tr><td class="tab">Copias</td><td>Copias de seguridad del mundo.</td><td>15</td></tr>
+    <tr><td class="tab">Registros</td><td>Logs, avisos de problemas y diagnóstico.</td><td>16</td></tr>
+  </table>
+  <div class="box tip"><span class="t">El icono de la bandeja</span><p>Cerrar la ventana con la X no apaga los servidores: JKHostMC se queda como un icono junto al reloj de Windows. Haz clic en él para volver a abrirlo, o clic derecho y <b>Cerrar JKHostMC y sus servidores</b> para apagarlo todo. Puedes cambiarlo en Preferencias.</p></div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="chap" id="c3">
+  <div class="chap-head"><span class="n">Capítulo 3</span><h2>Crear un servidor</h2><p>Eligiendo tú la versión, o desde un modpack.</p></div>
+  <figure class="full"><div class="frame"><img src="img/01-bienvenida.png"></div><figcaption><b>Primera vez</b>Si aún no tienes servidores, la app te recibe así.</figcaption></figure>
+  <h3>Eligiendo versión y loader</h3>
+  <ol class="steps">
+    <li>Pulsa <span class="ui g">+ Nuevo servidor</span> (abajo a la izquierda) o <span class="ui g">Crear mi primer servidor</span>.</li>
+    <li>Deja marcada la opción <span class="ui">Elegir versión y loader</span>.</li>
+    <li><b>Tipo de servidor:</b> haz clic en uno.
+      <ul>
+        <li><b>Vanilla:</b> el oficial de Mojang, sin mods. Lo más sencillo.</li>
+        <li><b>Paper:</b> igual que Vanilla pero más rápido, y admite plugins (protecciones, minijuegos…). Los jugadores entran con Minecraft normal.</li>
+        <li><b>Fabric:</b> mods ligeros y versiones nuevas enseguida.</li>
+        <li><b>Forge:</b> el de los modpacks clásicos.</li>
+        <li><b>NeoForge:</b> el sucesor de Forge, para 1.20.2 en adelante.</li>
+      </ul></li>
+    <li><b>Versión de Minecraft:</b> elige la misma que usaréis tus amigos y tú. La lista sale en vivo de la web oficial de cada loader. Marca <b>Mostrar snapshots</b> solo si quieres versiones de prueba.</li>
+    <li>En Fabric, Forge y NeoForge aparece también la versión del loader: deja la que viene elegida.</li>
+    <li><b>Nombre</b> del servidor y <b>memoria RAM</b> con la barra de bloques. Debajo te dice cuánta conviene.</li>
+    <li>Marca <b>Acepto el EULA de Minecraft</b> después de leerlo (el enlace lo abre). Si no lo marcas ahora, la app te lo pedirá antes de encender.</li>
+    <li>Pulsa <span class="ui g">Crear e instalar</span>. JKHostMC descarga el servidor y el Java correcto. Lo verás en la Consola; tarda de uno a varios minutos.</li>
+  </ol>
+  <figure class="full"><div class="frame"><img src="img/02-crear.png"></div><figcaption><b>Nuevo servidor</b>Tipo, versión, nombre, RAM y EULA.</figcaption></figure>
+  <h3>Desde un modpack</h3>
+  <p>Para jugar a un modpack de Modrinth (como los de la Modrinth App) sin montar los mods uno a uno.</p>
+  <ol class="steps">
+    <li>En <span class="ui g">+ Nuevo servidor</span>, elige <span class="ui">Desde un modpack</span>.</li>
+    <li>Busca el modpack por nombre y haz clic en él. También puedes subir un archivo <code>.mrpack</code> que ya tengas, con el enlace <b>Sube un .mrpack</b>.</li>
+    <li>Elige la versión del modpack, el nombre y la RAM (los modpacks suelen pedir 6–8 GB).</li>
+    <li>Acepta el EULA y crea. JKHostMC instala el loader, descarga todos los mods y quita los que solo sirven en el ordenador del jugador.</li>
+  </ol>
+  <figure class="full"><div class="frame"><img src="img/03-crear-modpack.png"></div><figcaption><b>Desde un modpack</b>Buscador de modpacks de Modrinth.</figcaption></figure>
+  <div class="box tip"><span class="t">Tus amigos necesitan el mismo modpack</span><p>Con un servidor de mods, cada jugador necesita los mismos mods en su Minecraft. En la pestaña Mods está el botón <span class="ui g">Preparar pack para mis amigos</span> que se lo deja listo (capítulo 12).</p></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="chap" id="c4">
+  <div class="chap-head"><span class="n">Capítulo 4</span><h2>Encender, apagar y reiniciar</h2><p>Los botones de arriba a la derecha.</p></div>
+  <h3>Encender</h3>
+  <ol class="steps">
+    <li>Elige el servidor en la columna izquierda.</li>
+    <li>Si sale el aviso del EULA, lee las condiciones y pulsa <span class="ui g">He leído y acepto</span>. Solo se hace una vez.</li>
+    <li>Pulsa <span class="ui g">Iniciar servidor</span>. La lámpara parpadea en oro mientras arranca.</li>
+    <li>Cuando la consola dice <b>¡Servidor listo! Tus amigos ya pueden entrar</b> y la lámpara se pone verde, ya podéis jugar.</li>
+  </ol>
+  <div class="box warn"><span class="t">El firewall de Windows</span><p>La primera vez, Windows preguntará si permites «Java(TM) Platform SE binary» u «OpenJDK Platform binary». Marca <b>Redes privadas</b> y pulsa <b>Permitir</b>: si no, tus amigos no podrán entrar.</p></div>
+  <h3>Apagar y reiniciar</h3>
+  <table>
+    <tr><th>Botón</th><th>Qué hace</th></tr>
+    <tr><td><span class="ui">Detener</span></td><td>Guarda el mundo y apaga el servidor. Es la forma normal de apagarlo.</td></tr>
+    <tr><td><span class="ui">Reiniciar</span></td><td>Si hay jugadores, les avisa en el chat y reinicia en 1 minuto. Si no hay nadie, reinicia al momento. Mientras tanto sale un aviso con <span class="ui">Cancelar reinicio</span>.</td></tr>
+    <tr><td><span class="ui r">Forzar cierre</span></td><td>Solo aparece si se queda atascado arrancando o apagándose. Cierra Java de golpe y se puede perder lo jugado desde el último guardado.</td></tr>
+    <tr><td><span class="ui g">Reintentar instalación</span></td><td>Aparece si la instalación falló (por ejemplo, sin internet).</td></tr>
+  </table>
+  <div class="box ok"><span class="t">Si se cae solo</span><p>Si el servidor se cierra inesperadamente, JKHostMC vuelve a encenderlo (hasta 3 veces en 10 minutos), salvo que vaya a fallar igual, por ejemplo por un mod roto. En ese caso te explica qué pasó (capítulo 16).</p></div>
+  <h3>Al cerrar JKHostMC</h3>
+  <p>Con <span class="ui">Cerrar JKHostMC</span> o desde la bandeja, la app guarda los mundos de todos los servidores encendidos, los apaga y luego se cierra. Si el PC se apaga de golpe, Java se cierra con la app para no dejar procesos sueltos.</p>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="chap" id="c5">
+  <div class="chap-head"><span class="n">Capítulo 5</span><h2>Conectar a tus amigos</h2><p>Pestaña <span class="tab">Conectar amigos</span>.</p></div>
+  <figure class="full"><div class="frame"><img src="img/08-amigos.png"></div><figcaption><b>Conectar amigos</b>Dirección para tu casa y para internet.</figcaption></figure>
+  <h3>Cómo entran tus amigos</h3>
+  <ol class="steps">
+    <li>Copia la dirección con <span class="ui">Copiar</span> y pásasela a tu amigo.</li>
+    <li>Tu amigo abre Minecraft (la misma versión, y los mismos mods si los hay) y va a <b>Multijugador → Añadir servidor</b>.</li>
+    <li>Pega la dirección, guarda y entra.</li>
+  </ol>
+  <h3>Qué dirección usar</h3>
+  <ul>
+    <li><b>En tu casa, misma Wi-Fi:</b> la dirección local, por ejemplo <code>192.168.1.20:25565</code>. Funciona siempre. Tú, desde este mismo PC, puedes entrar con <code>localhost</code>.</li>
+    <li><b>Desde otras casas, por internet:</b> la dirección pública. Para que funcione, el router tiene que dejar pasar el puerto del servidor hacia tu PC.
+      <ol class="steps" style="margin-top:3pt">
+        <li>Pulsa <span class="ui">Abrir el puerto ahora</span>: JKHostMC se lo pide al router por UPnP.</li>
+        <li>Si quieres que lo haga cada vez, marca <b>Abrir el puerto automáticamente al iniciar</b>.</li>
+        <li>Si el router no lo permite, abre el puerto a mano en la web del router (ver «¿No consiguen entrar?») o usa el túnel.</li>
+      </ol></li>
+  </ul>
+  <h3>Sin abrir puertos: túnel con playit.gg</h3>
+  <p>Si tu compañía de internet usa CGNAT (muy común con fibra y 4G) o no puedes tocar el router, el túnel da a tus amigos una dirección que funciona siempre.</p>
+  <ol class="steps">
+    <li>Marca el interruptor del túnel. JKHostMC descarga el programa oficial de playit.gg y comprueba que es el auténtico.</li>
+    <li>La primera vez, pulsa el enlace para vincularlo con una cuenta gratuita de playit.gg en el navegador.</li>
+    <li>Cuando aparezca, copia la <b>Dirección para tus amigos</b> (algo como <code>nombre.joinmc.link</code>) y pásala.</li>
+  </ol>
+  <figure class="full"><div class="frame"><img src="img/09-amigos-tunel.png"></div><figcaption><b>Túnel</b>La dirección que da playit.gg y su registro.</figcaption></figure>
+  <figure class="full"><div class="frame"><img src="img/08b-ayuda.png"></div><figcaption><b>Ayuda</b>Al final de la pestaña, las causas más comunes cuando no pueden entrar.</figcaption></figure>
+</section>
+
+<!-- ================= 6 ================= -->
+<section class="chap" id="c6">
+  <div class="chap-head"><span class="n">Capítulo 6</span><h2>Consola y rendimiento</h2><p>Pestaña <span class="tab">Consola</span>.</p></div>
+  <p>La consola muestra en vivo lo que dice el servidor: quién entra, el chat, avisos y errores. Las líneas de JKHostMC salen en verde, los avisos en oro y los errores en rojo.</p>
+  <h3>Escribir comandos</h3>
+  <ol class="steps">
+    <li>Escribe el comando en la barra de abajo, <b>sin la barra /</b>. Por ejemplo <code>op TuNombre</code>, <code>say hola</code> o <code>time set day</code>.</li>
+    <li>Pulsa <b>Enter</b> o <span class="ui g">Enviar</span>.</li>
+  </ol>
+  <p>Debajo tienes atajos de un clic: <span class="ui">Ver jugadores</span>, <span class="ui">Guardar mundo</span>, <span class="ui">Hacer de día</span>, <span class="ui">Quitar lluvia</span> y <span class="ui">Lista blanca</span>.</p>
+  <h3>Panel de rendimiento</h3>
+  <ul>
+    <li><b>RAM en uso</b> y <b>CPU del equipo</b>: gráficas de los últimos 10 minutos. Pasa el ratón por encima para ver el valor de cada momento. La línea discontinua es el límite de RAM que le diste.</li>
+    <li><span class="ui">Medir lag</span>: mide los TPS y los milisegundos por tick. Verde es fluido, oro es algo de lag, rojo es lag fuerte.</li>
+  </ul>
+  <h3>Alertas de rendimiento</h3>
+  <p>JKHostMC avisa en este panel si el servidor va con lag varias veces seguidas, si el procesador está al límite 5 minutos, o si al PC se le acaba la memoria. Cada alerta trae arreglos de un clic:</p>
+  <ul>
+    <li><b>Bajar distancias:</b> deja la distancia de renderizado en 8 y la de simulación en 6. Es lo que más alivia.</li>
+    <li><b>Pregenerar el mapa</b> (capítulo 10), si el lag viene de explorar zonas nuevas.</li>
+    <li><b>Reiniciar</b>, para liberar memoria tras muchas horas.</li>
+  </ul>
+  <h3>Jugadores conectados</h3>
+  <p>A la derecha ves quién está dentro, con botones para darle <b>OP</b> o <b>expulsarlo</b>.</p>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="chap" id="c7">
+  <div class="chap-head"><span class="n">Capítulo 7</span><h2>Jugadores</h2><p>Pestaña <span class="tab">Jugadores</span>. Funciona con el servidor encendido o apagado.</p></div>
+  <figure class="full"><div class="frame"><img src="img/05-jugadores.png"></div><figcaption><b>Jugadores</b>Conectados, lista blanca, operadores y baneados.</figcaption></figure>
+  <h3>Lista blanca: que solo entren tus amigos</h3>
+  <ol class="steps">
+    <li>Marca <b>Activada</b> en la tarjeta Lista blanca.</li>
+    <li>Escribe el nombre de Minecraft de tu amigo y pulsa <span class="ui g">Añadir</span>. Repite con cada uno.</li>
+    <li>Para quitar a alguien, pulsa <span class="ui">Quitar</span> junto a su nombre.</li>
+  </ol>
+  <div class="box tip"><span class="t">Recomendado</span><p>Si das tu dirección pública o la del túnel, activa la lista blanca: así nadie más puede entrar aunque encuentre la dirección.</p></div>
+  <h3>Operadores</h3>
+  <p>Escribe un nombre y pulsa <span class="ui g">Hacer OP</span> para darle permiso de usar comandos dentro del juego (/gamemode, /tp, /time…). Hazte OP a ti mismo para gestionar la partida desde dentro. <span class="ui">Quitar</span> le retira el permiso.</p>
+  <h3>Baneados y expulsar</h3>
+  <ul>
+    <li><b>Banear:</b> escribe el nombre y, si quieres, el motivo, y pulsa <span class="ui g">Banear</span>. No podrá entrar hasta que lo desbanees.</li>
+    <li><b>Desbanear:</b> pulsa <span class="ui">Desbanear</span> junto a su nombre en la lista.</li>
+    <li><b>Expulsar</b> (en Conectados ahora o en la Consola): lo saca del servidor, pero puede volver a entrar.</li>
+  </ul>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="chap" id="c8">
+  <div class="chap-head"><span class="n">Capítulo 8</span><h2>Chat e historial</h2><p>Pestaña <span class="tab">Chat</span>. Todo sale de los registros que guarda el servidor.</p></div>
+  <h3>Quién ha jugado esta semana</h3>
+  <p>Arriba, una tabla con cada jugador de los últimos 7 días: horas jugadas y en cuántos días, sesiones, mensajes, muertes, logros, horas en total y la última vez que entró.</p>
+  <figure class="full"><div class="frame"><img src="img/06b-resumen.png"></div><figcaption><b>Resumen semanal</b>Haz clic en un nombre para ver solo a ese jugador.</figcaption></figure>
+  <ul>
+    <li>Pulsa un nombre para filtrar la tabla y el chat a ese jugador; <span class="ui">Ver a todos</span> vuelve atrás.</li>
+    <li>Si de alguien solo consta que entró, pero no cuándo salió, verás «—» en las horas.</li>
+  </ul>
+  <h3>Buscar en el historial</h3>
+  <ol class="steps">
+    <li>Escribe en <b>Buscar en el chat</b> una palabra o frase.</li>
+    <li>Filtra por <b>jugador</b>, por <b>día</b> y por <b>tipo</b>: todo, solo chat, entradas y salidas, o muertes y logros.</li>
+    <li>Lo más nuevo sale arriba, agrupado por días. Las salidas dicen cuánto duró la sesión («estuvo 1 h 20 min»).</li>
+    <li>Pulsa <span class="ui">Guardar como .txt</span> para descargar lo que estás viendo.</li>
+  </ol>
+  <figure class="full"><div class="frame"><img src="img/06-chat.png"></div><figcaption><b>Chat</b>Muertes con ✝, logros con ★, entradas con → y salidas con ←.</figcaption></figure>
+</section>
+
+<!-- ================= 9 ================= -->
+<section class="chap" id="c9">
+  <div class="chap-head"><span class="n">Capítulo 9</span><h2>Estadísticas</h2><p>Pestaña <span class="tab">Estadísticas</span>.</p></div>
+  <figure class="full"><div class="frame"><img src="img/07-estadisticas.png"></div><figcaption><b>Estadísticas</b>Datos del mundo activo.</figcaption></figure>
+  <p>Una tabla con cada jugador que ha pisado el mundo activo: tiempo jugado, última conexión, muertes, criaturas matadas, distancia recorrida y bloques picados.</p>
+  <p>Minecraft guarda estas estadísticas cada pocos minutos y cuando alguien sale, así que lo más reciente puede tardar un poco. Pulsa <span class="ui">Actualizar</span> para leerlas de nuevo.</p>
+</section>
+
+<!-- ================= 10 ================= -->
+<section class="chap" id="c10">
+  <div class="chap-head"><span class="n">Capítulo 10</span><h2>Mundos, reglas y mapa</h2><p>Pestaña <span class="tab">Mundo</span>.</p></div>
+  <figure class="full"><div class="frame"><img src="img/10-mundo.png"></div><figcaption><b>Mundos</b>El mundo en uso y los demás guardados.</figcaption></figure>
+  <p>Un servidor puede tener varios mundos y cambiar entre ellos. Para cambiar, crear o importar, el servidor tiene que estar <b>detenido</b>.</p>
+  <h3>Cambiar de mundo</h3>
+  <ol class="steps"><li>Detén el servidor.</li><li>Pulsa <span class="ui">Usar este mundo</span> en el que quieras. El que estaba en uso se queda guardado.</li><li>Enciende el servidor.</li></ol>
+  <h3>Crear un mundo nuevo</h3>
+  <ol class="steps">
+    <li>En <b>Crear un mundo nuevo</b>, escribe el nombre.</li>
+    <li>Opcional: una <b>semilla</b> (si la dejas vacía, sale al azar) y el <b>tipo de mundo</b> (normal, plano, biomas grandes…).</li>
+    <li>Pulsa <span class="ui g">Crear y usar este mundo</span>. Se genera la próxima vez que enciendas.</li>
+  </ol>
+  <h3>Traer un mundo</h3>
+  <ul>
+    <li><b>Desde un .zip:</b> <span class="ui">Elegir archivo</span>, elige el .zip del mundo y pulsa <span class="ui">Subir y usar</span>.</li>
+    <li><b>Desde tus partidas de un jugador:</b> elige una partida de tu Minecraft en este PC y pulsa <span class="ui">Copiar y usar</span>. La partida original no se toca: se usa una copia.</li>
+  </ul>
+  <p><span class="ui r">Borrar</span> elimina un mundo que no esté en uso. Haz antes una copia si tienes dudas.</p>
+  <h3>Reglas del juego</h3>
+  <p>Las opciones de <code>/gamerule</code> explicadas en español: conservar el inventario al morir, ciclo de día y noche, que las criaturas rompan bloques, jugadores que deben dormir para pasar la noche, etc. Cambia el valor y listo: con el servidor encendido se aplica al momento; apagado, al encender.</p>
+  <figure class="full"><div class="frame"><img src="img/11-reglas.png"></div><figcaption><b>Reglas del juego</b>Cada regla con su explicación.</figcaption></figure>
+  <h3>Pregenerar el mapa</h3>
+  <p>Generar el terreno de antemano evita el lag cuando los jugadores exploran. Usa el mod o plugin <b>Chunky</b> (no está en Vanilla).</p>
+  <ol class="steps">
+    <li>Si falta Chunky, pulsa <span class="ui g">Instalar Chunky</span> y reinicia el servidor.</li>
+    <li>Con el servidor encendido, elige el <b>radio</b> en bloques alrededor del centro.</li>
+    <li>Pulsa <span class="ui g">Empezar</span>. La barra muestra el progreso; con <span class="ui">Cancelar</span> lo paras cuando quieras.</li>
+  </ol>
+  <figure class="full"><div class="frame"><img src="img/12-pregenerar.png"></div><figcaption><b>Pregenerar</b>Mejor hacerlo cuando no hay nadie jugando.</figcaption></figure>
+</section>
+
+<!-- ================= 11 ================= -->
+<section class="chap" id="c11">
+  <div class="chap-head"><span class="n">Capítulo 11</span><h2>Paquetes de datos y de recursos</h2><p>Pestaña <span class="tab">Paquetes</span>.</p></div>
+  <figure class="full"><div class="frame"><img src="img/13-paquetes.png"></div><figcaption><b>Paquetes</b>Buscador a la izquierda, lo instalado a la derecha.</figcaption></figure>
+  <h3>Paquetes de datos (datapacks)</h3>
+  <p>Añaden recetas, estructuras, criaturas o reglas nuevas al mundo, y tus amigos no tienen que instalar nada. Funcionan en todos los tipos de servidor, también en Vanilla.</p>
+  <h4>Instalar desde Modrinth</h4>
+  <ol class="steps">
+    <li>En el buscador, deja elegido <span class="ui">Paquetes de datos</span>.</li>
+    <li>Busca por nombre. Solo salen los que funcionan en tu versión de Minecraft.</li>
+    <li>Pulsa <span class="ui g">Instalar</span>. Si instalas una versión nueva de uno que ya tenías, la vieja se quita sola.</li>
+  </ol>
+  <div class="box tip"><span class="t">Paquetes que cambian el terreno</span><p>Los que generan biomas o estructuras (como Terralith) solo se notan en zonas que nadie ha visitado todavía.</p></div>
+  <h4>Instalar un .zip</h4>
+  <p>Arrastra el <code>.zip</code> a la zona de abajo o haz clic en ella para elegirlo. JKHostMC comprueba que es un paquete de datos (y no un mod ni un paquete de texturas) y, si viene dentro de una carpeta, lo coloca bien.</p>
+  <h4>Activar, desactivar y quitar</h4>
+  <figure class="half"><div class="frame"><img src="img/14b-datapacks.png"></div><figcaption><b>Paquetes de datos</b>Activos arriba, desactivados abajo.</figcaption></figure>
+  <ul>
+    <li><span class="ui">Desactivar</span>: lo aparta a la carpeta <code>datapacks-desactivados</code> del mundo. No se carga, pero no se borra. Sale en <b>Desactivados</b> con <span class="ui">Activar</span>.</li>
+    <li><span class="ui r">Quitar</span>: lo borra del todo.</li>
+    <li><span class="ui">Aplicar ahora</span> (con el servidor encendido): carga los cambios sin reiniciar. Apagado, se aplican al encender.</li>
+  </ul>
+  <p>Si Minecraft está usando el archivo, te pedirá que detengas el servidor primero.</p>
+
+  <h3>Paquete de recursos del servidor</h3>
+  <p>Texturas, sonidos o fuentes que el juego de cada amigo descarga al entrar.</p>
+  <figure class="full"><div class="frame"><img src="img/14-paquete-recursos.png"></div><figcaption><b>Paquete de recursos</b>El que está puesto y sus opciones.</figcaption></figure>
+  <h4>Ponerlo desde Modrinth</h4>
+  <ol class="steps"><li>En el buscador, elige <span class="ui">Paquetes de recursos</span>.</li><li>Busca y pulsa <span class="ui g">Usar</span>. JKHostMC configura el enlace y la huella de seguridad.</li></ol>
+  <h4>Ponerlo con tu propio enlace</h4>
+  <ol class="steps">
+    <li>Sube tu .zip a un sitio con enlace de descarga directa. Valen Dropbox, GitHub, Google Drive o MediaFire, y JKHostMC convierte el enlace si hace falta.</li>
+    <li>Pégalo en <b>Usar mi propio paquete</b> y pulsa <span class="ui g">Comprobar y usar</span>. La app lo descarga una vez para comprobar que es válido (máximo 250 MB) y calcula su huella.</li>
+  </ol>
+  <h4>Opciones</h4>
+  <ul>
+    <li><b>Obligatorio:</b> quien lo rechace no puede entrar.</li>
+    <li><b>Mensaje al pedirlo:</b> el texto que ven tus amigos al aceptarlo.</li>
+    <li><span class="ui">Guardar opciones</span> y <span class="ui r">Quitar paquete</span>. Los cambios valen desde el siguiente encendido.</li>
+  </ul>
+</section>
+
+<!-- ================= 12 ================= -->
+<section class="chap" id="c12">
+  <div class="chap-head"><span class="n">Capítulo 12</span><h2>Mods y plugins</h2><p>Pestaña <span class="tab">Mods</span> (Fabric, Forge, NeoForge) o <span class="tab">Plugins</span> (Paper). No aparece en Vanilla.</p></div>
+  <figure class="full"><div class="frame"><img src="img/19-mods.png"></div><figcaption><b>Mods</b>Buscador de Modrinth e instalados.</figcaption></figure>
+  <h3>Instalar desde Modrinth</h3>
+  <ol class="steps">
+    <li>Escribe en <b>Buscar en Modrinth</b> (por ejemplo Lithium o EssentialsX).</li>
+    <li>Solo aparecen los compatibles con tu loader y versión, y que funcionan en un servidor.</li>
+    <li>Pulsa <span class="ui g">Instalar</span>. Las dependencias que necesite (como Fabric API) se instalan solas.</li>
+    <li>Reinicia el servidor para que los cargue.</li>
+  </ol>
+  <h3>Subir tus propios archivos</h3>
+  <p>Arrastra archivos <code>.jar</code> a la zona de subida, o haz clic para elegirlos. Usa <span class="ui">Abrir carpeta</span> para ver la carpeta de mods en el explorador.</p>
+  <h3>Actualizar</h3>
+  <ol class="steps">
+    <li>Pulsa <span class="ui">Buscar actualizaciones</span>. JKHostMC busca en Modrinth versiones nuevas para tu versión de Minecraft.</li>
+    <li>Actualiza uno a uno o con <span class="ui g">Actualizar todo</span>. Cada descarga se comprueba con su huella.</li>
+    <li>Reinicia el servidor.</li>
+  </ol>
+  <h3>Quitar y desactivar</h3>
+  <ul>
+    <li><span class="ui r">Quitar</span> borra el mod.</li>
+    <li>Los mods que aparta el diagnóstico o el cambio de versión van a <code>mods-desactivados</code>: salen en la tarjeta <b>Desactivados</b>, con <span class="ui">Activar</span> para devolverlos.</li>
+  </ul>
+  <h3>Configuración de los mods</h3>
+  <p>Edita los archivos de configuración de mods y plugins sin salir de la app.</p>
+  <ol class="steps">
+    <li>En <b>Configuración</b>, haz clic en un archivo de la lista.</li>
+    <li>Cambia lo que necesites y pulsa <span class="ui g">Guardar</span>. Si es JSON o TOML, JKHostMC comprueba que esté bien escrito antes de guardarlo.</li>
+    <li>Cada vez que guardas, se hace una copia de la versión anterior (se guardan las 10 últimas). Con <span class="ui">Restaurar</span> vuelves a una de ellas.</li>
+    <li>Reinicia el servidor para aplicar los cambios.</li>
+  </ol>
+  <figure class="full"><div class="frame"><img src="img/20-mods-config.png"></div><figcaption><b>Configuración</b>Archivos de la carpeta config.</figcaption></figure>
+  <h3>Pack para tus amigos</h3>
+  <p>Tus amigos necesitan los mismos mods en su Minecraft. Pulsa <span class="ui g">Preparar pack para mis amigos</span> y JKHostMC deja en tu carpeta <b>Descargas</b>:</p>
+  <ul>
+    <li>un <code>.mrpack</code> que se abre con Modrinth App o Prism Launcher y lo deja todo listo;</li>
+    <li>un <code>.zip</code> con los mods sueltos para quien prefiera copiarlos a mano.</li>
+  </ul>
+  <p>Los mods que solo van en el servidor no se incluyen.</p>
+  <figure class="full"><div class="frame"><img src="img/19b-pack-amigos.png"></div></figure>
+</section>
+
+<!-- ================= 13 ================= -->
+<section class="chap" id="c13">
+  <div class="chap-head"><span class="n">Capítulo 13</span><h2>Ajustes del servidor</h2><p>Pestaña <span class="tab">Ajustes</span>.</p></div>
+  <h3>Partida</h3>
+  <p>Las opciones más usadas de <code>server.properties</code>, con nombres claros: mensaje del servidor (MOTD), jugadores máximos, modo de juego, dificultad, semilla, puerto, distancias de renderizado y simulación, protección del spawn, PvP, modo online, lista blanca, vuelo, hardcore y bloques de comandos. En <b>Opciones avanzadas</b> están todas las demás.</p>
+  <ol class="steps"><li>Cambia los valores.</li><li>Pulsa <span class="ui g">Guardar cambios</span>.</li><li>Reinicia el servidor si está encendido.</li></ol>
+  <figure class="full"><div class="frame"><img src="img/15-ajustes.png"></div><figcaption><b>Partida</b>Opciones de server.properties.</figcaption></figure>
+  <div class="box warn"><span class="t">Modo online</span><p>Desactívalo solo si algún amigo no tiene Minecraft original. Cualquiera podría entrar con cualquier nombre, así que activa la lista blanca.</p></div>
+  <h3>Servidor</h3>
+  <figure class="full"><div class="frame"><img src="img/16-ajustes-servidor.png"></div></figure>
+  <ul>
+    <li><b>Nombre en el panel</b> y <b>Memoria RAM</b>. Pulsa <span class="ui">Guardar</span>; la RAM nueva vale desde el siguiente encendido.</li>
+    <li><b>Volver a arrancar solo si se cae</b> (hasta 3 veces en 10 minutos).</li>
+    <li><b>Encender este servidor al abrir JKHostMC.</b> Junto con «Abrir JKHostMC al iniciar Windows» (Preferencias), el servidor se enciende solo al encender el PC.</li>
+    <li><span class="ui">Abrir carpeta del servidor</span> en el explorador.</li>
+    <li><span class="ui">Duplicar servidor</span>: hace una copia exacta, con mundo, mods y ajustes, en otro puerto. Ideal para probar mods sin riesgo. Con el servidor detenido.</li>
+  </ul>
+  <h3>Reinicios automáticos</h3>
+  <p>Reiniciar de vez en cuando libera memoria y quita el lag que se acumula con las horas, sobre todo con mods.</p>
+  <ol class="steps">
+    <li>Marca <b>Reiniciar todos los días a estas horas</b>.</li>
+    <li>Elige una hora y pulsa <span class="ui">Añadir</span>. Puedes poner varias; la × quita una.</li>
+    <li>Elige con cuánta antelación <b>avisar en el chat</b> (por ejemplo, 5 minutos antes).</li>
+    <li>Pulsa <span class="ui g">Guardar reinicios</span>.</li>
+  </ol>
+  <p>Solo se reinicia si el servidor está encendido a esa hora. Arriba verás «Próximo reinicio» y, durante la cuenta atrás, el botón <span class="ui">Cancelar reinicio</span>.</p>
+  <figure class="full"><div class="frame"><img src="img/18-reinicios.png"></div></figure>
+  <h3>Zona peligrosa</h3>
+  <figure class="full"><div class="frame"><img src="img/18c-peligro.png"></div></figure>
+  <ul>
+    <li><span class="ui">Reinstalar archivos del servidor</span>: vuelve a descargar el servidor sin tocar el mundo. Útil si algo se ha corrompido.</li>
+    <li><span class="ui r">Eliminar servidor y su mundo</span>: lo borra todo. No se puede deshacer. Pide confirmación escribiendo el nombre.</li>
+  </ul>
+</section>
+
+<!-- ================= 14 ================= -->
+<section class="chap" id="c14">
+  <div class="chap-head"><span class="n">Capítulo 14</span><h2>Cambiar de versión de Minecraft</h2><p>En <span class="tab">Ajustes</span> → Versión de Minecraft.</p></div>
+  <p>Para pasar el servidor a una versión más nueva sin perder el mundo. No se puede volver a una versión anterior, por eso JKHostMC guarda antes una copia.</p>
+  <ol class="steps">
+    <li>Elige la versión nueva en la lista.</li>
+    <li>Pulsa <span class="ui">Comprobar compatibilidad</span>. JKHostMC mira en Modrinth qué tiene versión nueva:
+      <ul>
+        <li>el <b>loader</b> (Fabric, Forge…) para esa versión;</li>
+        <li><b>Se actualizarán:</b> mods que tienen versión nueva;</li>
+        <li><b>Sin versión todavía:</b> mods que se apartarán a <code>mods-desactivados</code>;</li>
+        <li><b>No están en Modrinth, revísalos tú:</b> mods que pusiste a mano;</li>
+        <li><b>Paquetes de datos y de recursos:</b> lo mismo con los datapacks, y si el paquete de recursos cambiará a su versión nueva.</li>
+      </ul></li>
+    <li>Detén el servidor.</li>
+    <li>Pulsa <span class="ui g">Cambiar a Minecraft X</span>. Se hace la copia del mundo, se instala la versión nueva, se actualizan los mods y paquetes compatibles, y se apartan (sin borrar) los que no lo son.</li>
+    <li>Enciende el servidor y avisa a tus amigos de que actualicen su Minecraft y sus mods.</li>
+  </ol>
+  <figure class="half"><div class="frame"><img src="img/17-version.png" style="width:112mm"></div><figcaption><b>Comprobación</b>Qué se actualizará y qué tienes que revisar tú.</figcaption></figure>
+  <div class="box tip"><span class="t">Prueba antes en una copia</span><p>Con modpacks grandes, usa <span class="ui">Duplicar servidor</span> y cambia de versión la copia. Si todo va bien, haz lo mismo con el original.</p></div>
+</section>
+
+<!-- ================= 15 ================= -->
+<section class="chap" id="c15">
+  <div class="chap-head"><span class="n">Capítulo 15</span><h2>Copias de seguridad</h2><p>Pestaña <span class="tab">Copias</span>.</p></div>
+  <figure class="full"><div class="frame"><img src="img/21-copias.png"></div><figcaption><b>Copias</b>Lista de copias y copias automáticas.</figcaption></figure>
+  <h3>Copias automáticas</h3>
+  <ol class="steps">
+    <li>Marca <b>Hacer copias automáticas</b>.</li>
+    <li>Elige <b>cada cuántas horas</b> de servidor encendido se hace una copia, y <b>cuántas guardar</b>.</li>
+    <li>Pulsa <span class="ui g">Guardar</span>.</li>
+  </ol>
+  <p>Además, se hace una copia cada vez que detienes el servidor. Las copias con el servidor encendido no cortan la partida. Las automáticas más viejas se borran solas; las que haces a mano se quedan hasta que las borres tú.</p>
+  <h3>Copia manual</h3>
+  <p>Pulsa <span class="ui g">Hacer copia ahora</span> antes de algo arriesgado: instalar muchos mods, cambiar de versión, una construcción grande…</p>
+  <h3>Restaurar</h3>
+  <ol class="steps">
+    <li>Detén el servidor.</li>
+    <li>Pulsa <span class="ui">Restaurar</span> en la copia que quieras (dice la fecha y el motivo).</li>
+    <li>Confirma. El mundo actual se guarda antes como «Antes de restaurar», por si te arrepientes.</li>
+  </ol>
+  <p><span class="ui">Abrir carpeta</span> muestra los .zip de las copias, por si quieres guardarlos en otro disco o en la nube.</p>
+</section>
+
+<!-- ================= 16 ================= -->
+<section class="chap" id="c16">
+  <div class="chap-head"><span class="n">Capítulo 16</span><h2>Registros y diagnóstico</h2><p>Pestaña <span class="tab">Registros</span>. El número rojo de la pestaña son problemas sin revisar.</p></div>
+  <figure class="full"><div class="frame"><img src="img/22-registros.png"></div><figcaption><b>Registros</b>Problemas, archivos y visor.</figcaption></figure>
+  <h3>Problemas sin revisar</h3>
+  <p>JKHostMC anota aquí lo que falla aunque no estés mirando: copias o reinicios fallidos y cierres inesperados. Arriba de todo sale un aviso rojo con <span class="ui">Ver registros</span>. Pulsa <span class="ui">Marcar como revisados</span> cuando los hayas visto, o <span class="ui">Borrar lista</span>.</p>
+  <h3>Diagnóstico de caídas</h3>
+  <p>Si el servidor se cae o no arranca, JKHostMC lee el informe de cierre y la consola y te dice en español qué pasó y qué mod parece el culpable. Detecta, entre otros:</p>
+  <ul>
+    <li>mods que faltan o necesitan otro mod;</li>
+    <li>mods que solo funcionan en el cliente;</li>
+    <li>versión de Java equivocada;</li>
+    <li>falta de memoria RAM;</li>
+    <li>el puerto ocupado por otro programa.</li>
+  </ul>
+  <p>Cuando el culpable es un mod, el diagnóstico trae un botón para <b>desactivarlo</b> (se aparta a <code>mods-desactivados</code>, no se borra) y volver a intentarlo.</p>
+  <figure class="full"><div class="frame"><img src="img/25-diagnostico.png"></div><figcaption><b>Diagnóstico</b>Un servidor que no arrancó porque a un mod le faltaba otro.</figcaption></figure>
+  <h3>Visor de archivos</h3>
+  <ol class="steps">
+    <li>Elige un archivo a la izquierda: la sesión actual, días anteriores (también los comprimidos), los informes de cierre o el registro propio de JKHostMC.</li>
+    <li>Escribe en <b>Buscar en este registro</b> para filtrar líneas.</li>
+    <li>Marca <b>Solo avisos y errores</b> para ver solo lo importante.</li>
+    <li><span class="ui">Abrir carpeta</span> abre los logs en el explorador, por si alguien te pide uno.</li>
+  </ol>
+</section>
+
+<!-- ================= 17 ================= -->
+<section class="chap" id="c17">
+  <div class="chap-head"><span class="n">Capítulo 17</span><h2>Preferencias y control desde el móvil</h2><p>Botón <span class="ui">Preferencias</span>, arriba a la derecha.</p></div>
+  <figure class="full"><div class="frame"><img src="img/23-preferencias.png"></div><figcaption><b>Preferencias</b>Valen para toda la app.</figcaption></figure>
+  <h3>Al cerrar la ventana</h3>
+  <p><b>Seguir funcionando en la bandeja del sistema</b>: si está marcado, cerrar con la X deja los servidores encendidos y JKHostMC junto al reloj. Si lo desmarcas, cerrar la ventana apaga los servidores.</p>
+  <h3>Al encender el ordenador</h3>
+  <p><b>Abrir JKHostMC al iniciar Windows</b>: se abre en silencio en la bandeja. Para que un servidor se encienda solo, marca también «Encender este servidor al abrir JKHostMC» en sus Ajustes.</p>
+  <h3>Controlar desde el móvil</h3>
+  <div class="side">
+    <div>
+      <p>Enciende, apaga y mira la consola desde el móvil o desde otro ordenador conectado a <b>tu misma Wi-Fi</b>.</p>
+      <ol class="steps">
+        <li>Escribe una contraseña en <b>Nueva contraseña</b> y pulsa <span class="ui">Cambiar</span>.</li>
+        <li>Marca <b>Permitir el acceso desde la red local</b>.</li>
+        <li>En el móvil, abre el navegador y escribe la dirección que aparece (algo como <code>http://192.168.1.20:8770</code>). Usa <span class="ui">Copiar</span> para pasártela.</li>
+        <li>Entra con la contraseña. Verás la misma interfaz adaptada a la pantalla.</li>
+      </ol>
+      <p>Desde fuera no se puede cerrar JKHostMC, abrir carpetas ni cambiar las preferencias. Cambiar la contraseña cierra todas las sesiones abiertas.</p>
+      <div class="box warn"><span class="t">Seguridad</span><p>Usa una contraseña que no uses en otro sitio. Este acceso solo funciona en tu red de casa: no lo abras a internet en el router.</p></div>
+    </div>
+    <figure><div class="frame"><img src="img/24-movil.png" style="width:62mm"></div><figcaption><b>En el móvil</b>La consola en una pantalla estrecha.</figcaption></figure>
+  </div>
+</section>
+
+<!-- ================= 18 ================= -->
+<section class="chap" id="c18">
+  <div class="chap-head"><span class="n">Capítulo 18</span><h2>Problemas frecuentes</h2><p>Lo primero que hay que mirar.</p></div>
+  <table>
+    <tr><th>Qué pasa</th><th>Qué hacer</th></tr>
+    <tr><td><b>No me deja iniciar</b></td><td>Acepta el EULA en el aviso amarillo. Si la instalación falló, pulsa <span class="ui g">Reintentar instalación</span> con internet.</td></tr>
+    <tr><td><b>Mis amigos no pueden entrar</b></td><td>Comprueba que la lámpara está verde, que permitiste Java en el firewall y que usan la dirección correcta (local en tu casa, pública o túnel desde fuera). Mira «¿No consiguen entrar?» en Conectar amigos.</td></tr>
+    <tr><td><b>«Versión incompatible»</b></td><td>El jugador debe usar exactamente la versión del servidor (y el mismo loader y mods si los hay). Pásale el pack para amigos.</td></tr>
+    <tr><td><b>«No autenticado» / cuentas no premium</b></td><td>Desactiva Modo online en Ajustes y activa la lista blanca.</td></tr>
+    <tr><td><b>Se cae al arrancar</b></td><td>Ve a Registros: el diagnóstico dice qué mod falla y lo puede desactivar con un clic.</td></tr>
+    <tr><td><b>Va con lag</b></td><td>Pulsa Medir lag. Baja distancias desde la alerta, pregenera el mapa, sube la RAM si el PC tiene de sobra y programa reinicios diarios.</td></tr>
+    <tr><td><b>El PC va lento</b></td><td>Al servidor le sobra RAM o al PC le falta. Baja la RAM del servidor en Ajustes, o cierra otros programas.</td></tr>
+    <tr><td><b>He roto el mundo</b></td><td>Detén el servidor y restaura una copia en la pestaña Copias.</td></tr>
+    <tr><td><b>Un mod nuevo da problemas</b></td><td>Quítalo en Mods, o prueba los mods en un servidor duplicado.</td></tr>
+    <tr><td><b>«El puerto está ocupado»</b></td><td>Otro servidor (o programa) usa ese puerto. Cambia el puerto en Ajustes → Partida.</td></tr>
+  </table>
+</section>
+
+<!-- ================= 19 ================= -->
+<section class="chap" id="c19">
+  <div class="chap-head"><span class="n">Capítulo 19</span><h2>Dónde se guarda todo</h2><p>Por si quieres copiarlo a mano o llevártelo a otro PC.</p></div>
+  <table>
+    <tr><th>Qué</th><th>Dónde</th></tr>
+    <tr><td>Todos los servidores</td><td><code>C:\Users\TuUsuario\JKHostMC</code></td></tr>
+    <tr><td>Un servidor</td><td>Una carpeta por servidor dentro de la anterior (botón <span class="ui">Abrir carpeta del servidor</span>)</td></tr>
+    <tr><td>Mundos</td><td>Dentro de la carpeta del servidor; el activo es el marcado «En uso»</td></tr>
+    <tr><td>Mods o plugins</td><td><code>mods</code> o <code>plugins</code> en la carpeta del servidor</td></tr>
+    <tr><td>Mods apartados</td><td><code>mods-desactivados</code></td></tr>
+    <tr><td>Paquetes de datos</td><td><code>datapacks</code> dentro de la carpeta del mundo; los apartados, en <code>datapacks-desactivados</code></td></tr>
+    <tr><td>Copias de seguridad</td><td>Botón <span class="ui">Abrir carpeta</span> de la pestaña Copias</td></tr>
+    <tr><td>Logs</td><td><code>logs</code> en la carpeta del servidor (botón en Registros)</td></tr>
+    <tr><td>Java</td><td>Se descarga solo dentro de la carpeta JKHostMC; no toca el Java de tu PC</td></tr>
+    <tr><td>Pack para amigos</td><td>Tu carpeta <b>Descargas</b></td></tr>
+  </table>
+  <h3>Llevar un servidor a otro PC</h3>
+  <ol class="steps">
+    <li>Detén el servidor y cierra JKHostMC.</li>
+    <li>Copia su carpeta de <code>JKHostMC</code> al otro PC, en el mismo sitio.</li>
+    <li>Instala JKHostMC allí y ábrelo: el servidor aparecerá en la lista.</li>
+  </ol>
+  <div class="box ok"><span class="t">¡A jugar!</span><p>Con esto conoces todo JKHostMC. Lo esencial cabe en una línea: crea el servidor, acepta el EULA, enciéndelo y pasa la dirección de <b>Conectar amigos</b>.</p></div>
+</section>
+
+</div>
+</body>
+</html>

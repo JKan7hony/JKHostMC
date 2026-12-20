@@ -1,0 +1,14 @@
+{
+  "name": "jkhostmc",
+  "private": true,
+  "version": "0.14.1",
+  "type": "module",
+  "scripts": {
+    "icon": "node tools/make-icon.mjs && tauri icon src-tauri/icons/source.png",
+    "tauri": "tauri",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

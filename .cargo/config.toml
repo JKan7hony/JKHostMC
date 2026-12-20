@@ -1,0 +1,3 @@
+# Compilar fuera de OneDrive para no sincronizar gigas de archivos temporales
+[build]
+target-dir = "C:/Users/USUARIO/.cache/jkhostmc-target"

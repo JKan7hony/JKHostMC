@@ -1,0 +1,6 @@
+/node_modules
+/src-tauri/gen
+/target
+# perfiles temporales de Edge al generar el manual
+/docs/manual/edgeprof
+*.prof/
